@@ -319,9 +319,38 @@ Aplikacja jest jedną stroną z panelem filtrów (bieg, zakres lat, klasyfikacja
 5. **COVID-19** – przerwa w latach 2020–2021 i powrót frekwencji.
 6. **Porównanie biegów** – udział biegów w łącznej frekwencji i tempo wzrostu.
 
-Nad zakładkami znajdują się cztery liczby podsumowujące wybrany zakres: łączna liczba uczestników, liczba edycji, rekordowa frekwencja i aktualny udział kobiet.
+Nad zakładkami znajdują się cztery liczby podsumowujące wybrany zakres: łączna liczba uczestników, liczba odbytych edycji, rekordowa frekwencja i udział kobiet w ostatnim roku.
 
-# 11. Harmonogram
+Zrzuty ekranu pokazują aplikację z domyślnymi filtrami: wszystkie imprezy z kategorii „bieg”, lata 2002–2026.
+
+![Okno aplikacji: filtry po lewej, liczby podsumowujące i zakładki](img/app-okno.png)
+
+![Zakładka „Frekwencja”: w latach bez biegu linia jest przerwana](img/app-frekwencja.png)
+
+![Zakładka „Kobiety i mężczyźni”: udział kobiet w każdym biegu](img/app-kobiety.png)
+
+![Zakładka „Zwycięzcy”: zwycięstwa według kraju i zawodnicy z wieloma zwycięstwami](img/app-zwyciezcy.png)
+
+![Zakładka „Czasy”: Cracovia Maraton, rekordy trasy i linia trendu](img/app-czasy.png)
+
+![Zakładka „COVID-19”: frekwencja jako procent poziomu z 2019 r.](img/app-covid.png)
+
+![Zakładka „Porównanie biegów”: łączna frekwencja z podziałem na biegi](img/app-porownanie.png)
+
+# 11. Uruchomienie
+
+Do uruchomienia potrzebny jest Python oraz narzędzie `uv`, które instaluje biblioteki.
+
+```bash
+uv sync                               # instaluje biblioteki
+uv run python -m biegi.etl --download # pobiera dane z portalu i buduje bazę
+uv run streamlit run app.py           # otwiera aplikację w przeglądarce
+uv run pytest                         # uruchamia testy (59)
+```
+
+Polecenie `uv run python -m biegi.etl` bez `--download` buduje bazę z plików zapisanych wcześniej w folderze `data/raw`.
+
+# 12. Harmonogram
 
 | Etap | Zakres |
 |---|---|
@@ -330,7 +359,7 @@ Nad zakładkami znajdują się cztery liczby podsumowujące wybrany zakres: łą
 | 3 | Prototyp: skrypt ETL, baza danych, aplikacja z wykresami |
 | 4 | Akceptacja prototypu |
 
-# 12. Podsumowanie
+# 13. Podsumowanie
 
 Projekt opiera się na otwartych danych miasta Krakowa o dwunastu imprezach biegowych z lat 2002–2026. Dane źródłowe są niejednolite, dlatego główną częścią pracy jest ich uporządkowanie w jednym modelu relacyjnym: kategoria, bieg, edycja, zwycięstwo, zawodnik i kraj. Na tak przygotowanej bazie aplikacja odpowiada na sześć pytań o frekwencję, udział kobiet, zwycięzców, czasy, wpływ pandemii i porównanie biegów.
 
