@@ -8,8 +8,8 @@ lang: pl
 
 | | |
 |---|---|
-| Wersja dokumentu | 1.0 |
-| Wersja aplikacji | 1.0.0 |
+| Wersja dokumentu | 1.1 |
+| Wersja aplikacji | 1.1.0 |
 | Data opracowania | 12.12.2026 |
 | Autor | Miłosz Filimowski |
 | Status | wersja końcowa |
@@ -43,7 +43,8 @@ Aplikacja umożliwia:
 - oczyszczenie i ujednolicenie danych oraz zapisanie ich w relacyjnej bazie danych;
 - filtrowanie danych według biegu, zakresu lat i klasyfikacji zwycięzców;
 - obliczanie miar: liczby uczestników, zmiany rok do roku, udziału kobiet, liczby zwycięstw, trendu czasów, średniego rocznego wzrostu;
-- prezentowanie wyników na wykresach liniowych, słupkowych i punktowych oraz w tabelach.
+- wyróżnianie jednego biegu na wszystkich wykresach naraz (kliknięciem w wykres albo z listy);
+- prezentowanie wyników na jednym ekranie: wskaźniki, sześć wykresów i tabele z danymi do pobrania jako CSV.
 
 ## 1.4. Ograniczenia
 
@@ -51,7 +52,7 @@ Aplikacja umożliwia:
 - Dystanse biegów i kontynenty krajów nie występują w źródle. Zostały uzupełnione w słowniku w kodzie projektu (`biegi/sources.py`).
 - Cracovia Maraton Rim Push ma w źródle liczbę uczestników tylko dla 3 z 22 lat, więc jego wyniki są niepełne.
 - Dane aktualizuje się, uruchamiając ponownie proces ETL (punkt 9.4). Aplikacja nie pobiera ich sama.
-- Aplikacja nie ma kont użytkowników ani eksportu wyników do pliku.
+- Aplikacja nie ma kont użytkowników. Do pliku (CSV) można pobrać tylko tabelę edycji.
 
 # 2. Wymagania funkcjonalne
 
@@ -59,15 +60,17 @@ Aplikacja umożliwia:
 |---|---|---|
 | WF-01 | Pobranie danych | Proces ETL pobiera 12 tabel z API portalu Otwarte Dane Kraków i zapisuje je bez zmian w folderze `data/raw`. |
 | WF-02 | Przygotowanie danych | Proces ETL czyści dane, ujednolica je i ładuje do bazy SQLite, a na koniec sprawdza ich spójność. |
-| WF-03 | Filtry | Użytkownik wybiera biegi, zakres lat i klasyfikację zwycięzców (wszyscy, kobiety, mężczyźni). Wszystkie wykresy przeliczają się od razu. |
-| WF-04 | Podsumowanie | Aplikacja pokazuje łączną liczbę uczestników, liczbę odbytych edycji, rekord frekwencji i udział kobiet w ostatnim roku. |
-| WF-05 | Frekwencja | Aplikacja pokazuje liczbę uczestników w kolejnych latach i zmianę do poprzedniej edycji. |
-| WF-06 | Udział kobiet | Aplikacja pokazuje udział kobiet w każdym biegu oraz łączną liczbę kobiet i mężczyzn. |
-| WF-07 | Zwycięzcy | Aplikacja pokazuje liczbę zwycięstw według kraju i kontynentu oraz listę zawodników z więcej niż jednym zwycięstwem. |
-| WF-08 | Czasy | Dla wybranego biegu aplikacja pokazuje czasy zwycięzców, linię trendu, rekord trasy i tempo zmiany czasu w sekundach na rok. |
-| WF-09 | COVID-19 | Aplikacja pokazuje frekwencję od 2019 r. jako procent poziomu z 2019 r. i wymienia biegi, które nie odbyły się w latach 2020–2021. |
-| WF-10 | Porównanie biegów | Aplikacja pokazuje łączną frekwencję z podziałem na biegi i średni roczny wzrost każdego biegu. |
-| WF-11 | Brak danych | Gdy wybrane filtry nie obejmują żadnych danych, aplikacja wyświetla komunikat z podpowiedzią zamiast pustego wykresu. |
+| WF-03 | Filtry | Na pasku filtrów u góry użytkownik wybiera biegi, zakres lat i klasyfikację zwycięzców (wszyscy, kobiety, mężczyźni). Wszystkie wskaźniki i wykresy przeliczają się od razu. |
+| WF-04 | Wskaźniki | Aplikacja pokazuje pięć wskaźników: uczestników i udział kobiet w ostatnim roku ze zmianą do poprzedniego roku, liczbę odbytych edycji, rekord frekwencji i kraj z największą liczbą zwycięstw. |
+| WF-05 | Frekwencja | Aplikacja pokazuje sumę uczestników w kolejnych latach i ranking biegów według frekwencji w ostatnim roku. |
+| WF-06 | Udział kobiet | Aplikacja pokazuje udział kobiet w pierwszej i ostatniej edycji każdego biegu. |
+| WF-07 | Zwycięzcy | Aplikacja pokazuje liczbę zwycięstw według kraju oraz listę zawodników z więcej niż jednym zwycięstwem. |
+| WF-08 | Czasy | Aplikacja pokazuje czasy zwycięzców wybranego biegu z linią trendu i tempem zmiany czasu w sekundach na rok. |
+| WF-09 | Pandemia | Aplikacja pokazuje ostatnią edycję każdego biegu jako procent edycji z 2019 r. |
+| WF-10 | Wzrost biegów | Aplikacja pokazuje średni roczny wzrost frekwencji biegów z co najmniej 5 edycjami. |
+| WF-11 | Wyróżnienie biegu | Kliknięcie biegu w rankingu albo wybór w polu „Wyróżniony bieg” wyróżnia ten bieg na wszystkich wykresach, a wskaźniki liczą się tylko dla niego. |
+| WF-12 | Dane | Aplikacja pokazuje tabelę edycji, którą można pobrać jako plik CSV. |
+| WF-13 | Brak danych | Gdy wybrane filtry nie obejmują żadnych danych, aplikacja wyświetla komunikat z podpowiedzią zamiast pustego wykresu. |
 
 # 3. Wymagania niefunkcjonalne
 
@@ -89,7 +92,7 @@ Aplikacja umożliwia:
 | Pobranie danych | biblioteka `requests` | odczyt tabel z API portalu |
 | Przetwarzanie danych | biblioteka `pandas` 3.1 | czyszczenie, ujednolicenie, obliczanie miar |
 | Baza danych | SQLite | przechowywanie danych w modelu relacyjnym, widok z miarami |
-| Interfejs | Streamlit 1.68 | strona z filtrami, zakładkami i tabelami |
+| Interfejs | Streamlit 1.68 | dashboard: filtry, wskaźniki, siatka wykresów, tabele |
 | Wykresy | Plotly 7.2 | interaktywne wykresy |
 | Testy | pytest | testy automatyczne |
 | Wdrożenie | Docker, serwer Caddy | uruchomienie na serwerze i połączenie HTTPS |
@@ -101,7 +104,7 @@ Aplikacja umożliwia:
 3. Proces ETL czyści dane, ujednolica je i ładuje do bazy `data/biegi.db`, a następnie sprawdza ich spójność.
 4. Użytkownik otwiera aplikację w przeglądarce.
 5. Aplikacja odczytuje dane z bazy.
-6. Użytkownik wybiera filtry i zakładkę z analizą.
+6. Użytkownik wybiera filtry i może wyróżnić jeden bieg.
 7. Aplikacja oblicza miary dla wybranych danych i wyświetla wykresy oraz tabele.
 
 Kroki 1–3 odpowiadają klasycznemu podziałowi na źródło danych, obszar przygotowania danych i bazę analityczną:
@@ -125,7 +128,7 @@ Kroki 1–3 odpowiadają klasycznemu podziałowi na źródło danych, obszar prz
 | `biegi/etl.py` | uruchomienie całego procesu ETL |
 | `biegi/analysis.py` | odczyt danych z bazy i obliczanie miar |
 | `biegi/charts.py` | wykresy |
-| `app.py` | interfejs użytkownika: filtry, podsumowanie i zakładki |
+| `app.py` | interfejs użytkownika: filtry, wskaźniki, siatka wykresów i tabele |
 
 # 5. Struktura danych
 
@@ -384,24 +387,29 @@ Każde pytanie z punktu 1.1 ma swoją miarę i swój wykres.
 
 | Pytanie | Miara | Sposób obliczenia | Wykres |
 |---|---|---|---|
-| 1. Frekwencja | liczba uczestników; zmiana rok do roku | (uczestnicy w roku − uczestnicy rok wcześniej) / uczestnicy rok wcześniej | liniowy: lata i liczba uczestników, osobna linia dla każdego biegu |
-| 2. Udział kobiet | udział kobiet w % | kobiety / uczestnicy × 100 | liniowy: lata i udział kobiet |
-| 3. Zwycięzcy | liczba zwycięstw według kraju, kontynentu i zawodnika | zliczenie wierszy tabeli `zwyciestwo` | słupkowy: kraje; tabela: zawodnicy z więcej niż jednym zwycięstwem |
-| 4. Czasy zwycięzców | czas zwycięzcy; trend; rekord trasy | regresja liniowa czasu względem roku; minimum czasu | punktowy z linią trendu, osobno dla kobiet i mężczyzn |
-| 5. Wpływ COVID-19 | frekwencja po przerwie w stosunku do 2019 r. | uczestnicy w roku / uczestnicy w 2019 r. × 100 | słupkowy: lata 2019–2026 jako % poziomu z 2019 r. |
-| 6. Porównanie biegów | udział biegu w łącznej frekwencji; średni roczny wzrost | uczestnicy biegu / suma uczestników w roku; (ostatni rok / pierwszy rok)^(1 / liczba lat) − 1 | słupkowy skumulowany: lata i suma uczestników z podziałem na biegi |
+| 1. Frekwencja | liczba uczestników; zmiana rok do roku | suma uczestników wybranych biegów w roku; (uczestnicy w roku − uczestnicy w poprzednim roku) / uczestnicy w poprzednim roku | słupkowy: lata i suma uczestników; poziomy słupkowy: ranking biegów w ostatnim roku |
+| 2. Udział kobiet | udział kobiet w %; zmiana w punktach procentowych | kobiety / uczestnicy × 100 | dwie kropki na bieg: pierwsza i ostatnia edycja |
+| 3. Zwycięzcy | liczba zwycięstw według kraju i zawodnika | zliczenie wierszy tabeli `zwyciestwo` | poziomy słupkowy: kraje; tabela: zawodnicy z więcej niż jednym zwycięstwem |
+| 4. Czasy zwycięzców | czas zwycięzcy; trend | regresja liniowa czasu względem roku | punktowy z linią trendu, osobno dla kobiet i mężczyzn |
+| 5. Wpływ pandemii | ostatnia edycja w stosunku do 2019 r. | uczestnicy w ostatniej edycji / uczestnicy w 2019 r. × 100 | poziomy słupkowy z linią 100% |
+| 6. Wzrost biegów | średni roczny wzrost | (ostatnia edycja / pierwsza edycja)^(1 / liczba lat) − 1 | tabela, tylko biegi z co najmniej 5 edycjami |
 
-Lata, w których bieg się nie odbył, nie są liczone jako zero. Zmiana rok do roku jest liczona do poprzedniej odbytej edycji, a na wykresach liniowych w takich latach linia jest przerwana.
+Lata, w których bieg się nie odbył, nie są liczone jako zero. Zmiana rok do roku jest liczona do poprzedniego roku, w którym bieg się odbył. Udział kobiet nie obejmuje biegu tylko dla kobiet, bo z definicji miałby 100%.
+
+Nad każdym wykresem jest jedno zdanie z wnioskiem, liczone z wybranych danych, np. „39 340 osób w 2026 r., 55 razy więcej niż w 2002 r.”. Po zmianie filtrów zdanie zmienia się razem z wykresem.
 
 ## 6.2. Filtrowanie danych
 
-Użytkownik wybiera w panelu po lewej stronie:
+Pasek filtrów jest na górze strony:
 
-- biegi – dowolny zestaw z 12 biegów; domyślnie wybrane są wszystkie imprezy z kategorii „bieg”;
-- zakres lat – od 2002 do 2026;
-- klasyfikację zwycięzców – wszyscy, kobiety albo mężczyźni; dotyczy zakładek „Zwycięzcy” i „Czasy”.
+- biegi – przyciski do zaznaczania dowolnego zestawu z 12 biegów; domyślnie zaznaczone są wszystkie imprezy z kategorii „bieg”;
+- lata – suwak od 2002 do 2026;
+- zwycięzcy – wszyscy, kobiety albo mężczyźni; dotyczy wykresów zwycięzców i czasów;
+- wyróżniony bieg – jeden bieg, który jest wyróżniony kolorem na wszystkich wykresach.
 
-Przykład: wybranie tylko Cracovia Maratonu i lat 2014–2026 pokazuje frekwencję, udział kobiet i zwycięzców maratonu z tych lat.
+Wyróżnienie działa jak filtr krzyżowy w narzędziach BI: po wybraniu biegu wskaźniki liczą się tylko dla niego, na wykresie lat jego część jest pokazana na tle sumy wszystkich biegów, wykres krajów pokazuje tylko jego zwycięzców, a wykres czasów przełącza się na ten bieg. Na pozostałych wykresach ten bieg jest kolorowy, a reszta szara. Bieg można wybrać z listy albo kliknąć jego słupek w rankingu biegów.
+
+Przykład: kliknięcie „Bieg Nocny” pokazuje, że w 2026 r. wystartowało w nim 7 484 osób (19% wszystkich uczestników), że kobiety stanowią 45,8% uczestników i że w tym biegu najczęściej wygrywają Polacy.
 
 ## 6.3. Trend czasów zwycięzców
 
@@ -416,52 +424,50 @@ Trend jest wyznaczany metodą najmniejszych kwadratów: do punktów (rok, czas z
 
 # 7. Interfejs użytkownika
 
-Aplikacja jest jedną stroną. Po lewej stronie znajduje się panel filtrów (punkt 6.2). Na górze strony są cztery liczby podsumowujące wybrany zakres: łączna liczba uczestników, liczba odbytych edycji, rekord frekwencji i udział kobiet w ostatnim roku. Pod nimi jest sześć zakładek, po jednej na każde pytanie:
+Aplikacja jest dashboardem na jednym ekranie, bez zakładek. Od góry:
 
-1. **Frekwencja** – liczba uczestników w kolejnych latach i zmiana do poprzedniej edycji.
-2. **Kobiety i mężczyźni** – udział kobiet w każdym biegu oraz łączna liczba kobiet i mężczyzn.
-3. **Zwycięzcy** – zwycięstwa według kraju i kontynentu, zawodnicy z wieloma zwycięstwami.
-4. **Czasy** – wybór biegu, rekordy trasy, tempo zmiany czasu i wykres czasów z linią trendu.
-5. **COVID-19** – frekwencja jako procent poziomu z 2019 r. i lista biegów, które się nie odbyły.
-6. **Porównanie biegów** – łączna frekwencja z podziałem na biegi i tabela tempa wzrostu.
+1. **Pasek filtrów** – biegi, lata, klasyfikacja zwycięzców i wyróżniony bieg (punkt 6.2).
+2. **Pięć wskaźników** – uczestnicy i udział kobiet w ostatnim roku ze zmianą do poprzedniego roku (zielona strzałka w górę, czerwona w dół), liczba odbytych edycji, rekord frekwencji i kraj z największą liczbą zwycięstw.
+3. **Siatka sześciu wykresów** w ramkach, każdy z tytułem i jednym zdaniem z wnioskiem:
+    - uczestnicy w kolejnych latach,
+    - biegi według frekwencji w ostatnim roku (kliknięcie słupka wyróżnia bieg),
+    - udział kobiet w pierwszej i ostatniej edycji każdego biegu,
+    - zwycięstwa według kraju,
+    - czasy zwycięzców z linią trendu,
+    - ostatnia edycja jako procent roku 2019.
+4. **Sekcja „Dane”** (rozwijana) – tabela edycji z pobraniem CSV, najczęstsi zwycięzcy i średni roczny wzrost biegów.
 
-Po najechaniu kursorem na wykres pojawia się dokładna wartość. Gdy filtry nie obejmują żadnych danych, zamiast wykresu pojawia się komunikat, co zmienić.
+Kolor ma jedno znaczenie: wyróżnia to, o czym mówi wniosek albo wybrany bieg. Pozostałe dane są szare. Po najechaniu kursorem na wykres pojawia się dokładna wartość.
 
-Zrzuty ekranu pokazują aplikację z domyślnymi filtrami: wszystkie imprezy z kategorii „bieg”, lata 2002–2026.
+![Górna część ekranu: filtry, wskaźniki, frekwencja i ranking biegów](img/app-dashboard-gora.png)
 
-![Okno aplikacji: filtry po lewej, liczby podsumowujące i zakładki](img/app-okno.png)
+![Dolna część ekranu: udział kobiet, zwycięzcy według kraju, czasy zwycięzców i powrót po pandemii](img/app-dashboard-dol.png)
 
-![Zakładka „Frekwencja”: w latach bez biegu linia jest przerwana](img/app-frekwencja.png)
+![Ten sam ekran po kliknięciu „Bieg Nocny”: wskaźniki liczą się dla tego biegu, a na wykresach jest on wyróżniony](img/app-wyroznienie.png)
 
-![Zakładka „Kobiety i mężczyźni”: udział kobiet w każdym biegu](img/app-kobiety.png)
-
-![Zakładka „Zwycięzcy”: zwycięstwa według kraju i zawodnicy z wieloma zwycięstwami](img/app-zwyciezcy.png)
-
-![Zakładka „Czasy”: Cracovia Maraton, rekordy trasy i linia trendu](img/app-czasy.png)
-
-![Zakładka „COVID-19”: frekwencja jako procent poziomu z 2019 r.](img/app-covid.png)
-
-![Zakładka „Porównanie biegów”: łączna frekwencja z podziałem na biegi](img/app-porownanie.png)
+![Rozwinięta sekcja „Dane” z tabelą edycji i najczęstszymi zwycięzcami](img/app-dane.png)
 
 # 8. Instrukcja użytkownika
 
 ## 8.1. Wykonanie analizy
 
 1. Otwórz aplikację w przeglądarce: <https://biegi.178.104.224.109.sslip.io>.
-2. W panelu po lewej stronie wybierz biegi, które chcesz porównać. Bieg usuwa się krzyżykiem przy jego nazwie, a dodaje z listy rozwijanej.
+2. Na pasku filtrów zaznacz biegi, które chcesz analizować. Kliknięcie przycisku biegu dodaje go albo usuwa.
 3. Suwakiem „Lata” ustaw zakres lat.
-4. Odczytaj cztery liczby podsumowujące na górze strony.
-5. Wybierz zakładkę z pytaniem, które Cię interesuje.
-6. Najedź kursorem na wykres, aby zobaczyć dokładne wartości. Kliknięcie nazwy biegu w legendzie ukrywa go na wykresie.
-7. W zakładce „Czasy” wybierz z listy bieg, którego czasy chcesz zobaczyć.
-8. W zakładkach „Zwycięzcy” i „Czasy” możesz ograniczyć wyniki do kobiet albo mężczyzn opcją „Klasyfikacja zwycięzców”.
+4. Odczytaj wskaźniki pod paskiem filtrów. Strzałka przy liczbie pokazuje zmianę do poprzedniego roku.
+5. Przeczytaj zdania z wnioskami nad wykresami. Najedź kursorem na wykres, żeby zobaczyć dokładne wartości.
+6. Kliknij bieg na wykresie „Biegi według frekwencji” albo wybierz go w polu „Wyróżniony bieg”, żeby zobaczyć ten bieg na tle pozostałych.
+7. Wróć do widoku wszystkich biegów, wybierając „Wszystkie biegi” w polu „Wyróżniony bieg”.
+8. Przełącznikiem „Zwycięzcy” ogranicz wykresy zwycięzców i czasów do kobiet albo mężczyzn.
+9. Rozwiń sekcję „Dane”, żeby zobaczyć tabelę edycji i pobrać ją jako plik CSV.
 
 ## 8.2. Typowe problemy
 
-- Komunikat „Dla wybranych filtrów nie ma żadnej odbytej edycji”: wybrane biegi nie odbyły się w wybranych latach. Dodaj biegi albo poszerz zakres lat.
-- Komunikat „Żaden z wybranych biegów nie odbył się w 2019 r.” w zakładce „COVID-19”: wybrane biegi powstały po 2019 r. (np. Krakowski Bieg Kobiet), więc nie ma z czym porównać. Dodaj bieg, który odbył się w 2019 r.
-- Komunikat „Brak czasów zwycięzców” w zakładce „Czasy”: źródło nie podaje czasów dla wybranych biegów (np. Cracovia Walkathon odbywa się bez pomiaru czasu).
-- Przerwa w linii na wykresie: w tym roku bieg się nie odbył, najczęściej w latach 2020–2021.
+- Komunikat „Dla wybranych filtrów nie ma żadnej odbytej edycji”: wybrane biegi nie odbyły się w wybranych latach. Zaznacz więcej biegów albo poszerz zakres lat.
+- Napis „Żaden z wybranych biegów nie odbył się w 2019 r. i później” na wykresie pandemii: wybrane biegi powstały po 2019 r. (np. Krakowski Bieg Kobiet), więc nie ma z czym porównać.
+- Napis „Brak czasów zwycięzców dla wybranych filtrów” na wykresie czasów: źródło nie podaje czasów dla wybranych biegów (np. Cracovia Walkathon odbywa się bez pomiaru czasu).
+- Wykres czasów pokazuje inny bieg niż wyróżniony: wyróżniony bieg nie ma czasów zwycięzców, więc wykres pokazuje Cracovia Maraton.
+- Pusty rok na wykresie uczestników: w tym roku żaden z wybranych biegów się nie odbył (szare pole „pandemia” to lata 2020–2021).
 - Strona długo się wczytuje przy pierwszym otwarciu: aplikacja uruchamia się na serwerze. Kolejne zmiany filtrów działają od razu.
 
 # 9. Instalacja i konfiguracja
@@ -524,7 +530,7 @@ Gdy miasto opublikuje wyniki z kolejnego roku, wystarczy ponownie uruchomić pro
 
 # 11. Testy
 
-Projekt ma 59 testów automatycznych (pytest). Uruchamia się je poleceniem `uv run pytest`. Wybrane scenariusze:
+Projekt ma 68 testów automatycznych (pytest). Uruchamia się je poleceniem `uv run pytest`. Wybrane scenariusze:
 
 | ID | Scenariusz | Oczekiwany rezultat |
 |---|---|---|
@@ -539,8 +545,10 @@ Projekt ma 59 testów automatycznych (pytest). Uruchamia się je poleceniem `uv 
 | T-09 | Zmiana rok do roku przy przerwie w biegu | Lata bez biegu są pominięte, zmiana jest liczona do poprzedniej odbytej edycji. |
 | T-10 | Udział biegów w łącznej frekwencji | Udziały w każdym roku sumują się do 100%. |
 | T-11 | Trend czasów zwycięzców | Nachylenie prostej jest zgodne z obliczeniem kontrolnym; przy jednym roku trend nie jest liczony. |
+| T-12 | Udział kobiet bez biegu tylko dla kobiet | Bieg, w którym startują tylko kobiety, nie podnosi udziału kobiet we wskaźniku. |
+| T-13 | Zmiana do poprzedniego roku we wskaźnikach | Lata bez biegu są pominięte; przy jednym roku zmiana nie jest pokazywana. |
 
-Wszystkie 59 testów przechodzi. Dodatkowo aplikację sprawdzono w przeglądarce Chrome: wszystkie zakładki wyświetlają wykresy bez błędów, zarówno uruchomione lokalnie, jak i pod adresem publicznym.
+Wszystkie 68 testów przechodzi. Dodatkowo aplikację sprawdzono w przeglądarce Chrome pod adresem publicznym: wszystkie wykresy wyświetlają się bez błędów, a kliknięcie biegu w rankingu wyróżnia go na wszystkich wykresach.
 
 # 12. Utrzymanie i historia zmian
 
@@ -552,12 +560,13 @@ Kod jest przechowywany w publicznym repozytorium na GitHubie. Po każdej zmianie
 
 | Wersja | Data | Zmiany |
 |---|---|---|
-| 1.0.0 | 12.12.2026 | Pierwsze wydanie: proces ETL, baza danych, aplikacja z sześcioma analizami, wdrożenie na serwerze. |
+| 1.0.0 | 12.12.2026 | Pierwsze wydanie: proces ETL, baza danych, aplikacja z sześcioma analizami w zakładkach, wdrożenie na serwerze. |
+| 1.1.0 | 12.12.2026 | Dashboard na jednym ekranie: pasek filtrów, wskaźniki ze zmianą rok do roku, siatka wykresów z wnioskami, wyróżnianie biegu kliknięciem, tabela danych z pobraniem CSV. |
 
 ## 12.3. Planowane rozszerzenia
 
 - Automatyczne pobieranie danych z portalu raz w miesiącu.
-- Eksport wykresów i tabel do plików CSV i PDF.
+- Eksport wykresów i pozostałych tabel do plików CSV i PDF.
 - Mapa krajów zwycięzców.
 - Wyniki wszystkich uczestników, jeśli miasto je udostępni – pozwoliłyby analizować np. średni czas i grupy wiekowe.
 - Stały adres w domenie zamiast adresu opartego na IP serwera.

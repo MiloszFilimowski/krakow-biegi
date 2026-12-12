@@ -1,6 +1,6 @@
 [project]
 name = "krakow-biegi"
-version = "1.0.0"
+version = "1.1.0"
 description = "Analiza frekwencji krakowskich imprez biegowych"
 requires-python = ">=3.11"
 dependencies = [
