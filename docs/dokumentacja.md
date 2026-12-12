@@ -299,7 +299,7 @@ Każde pytanie z rozdziału 2 ma swoją miarę i swój wykres.
 | 3. Zwycięzcy | liczba zwycięstw według kraju, kontynentu i zawodnika | zliczenie wierszy tabeli `zwyciestwo` | słupkowy: kraje; tabela: zawodnicy z więcej niż jednym zwycięstwem |
 | 4. Czasy zwycięzców | czas zwycięzcy; trend; rekord trasy | regresja liniowa czasu względem roku; minimum czasu | punktowy z linią trendu, osobno dla kobiet i mężczyzn |
 | 5. Wpływ COVID-19 | frekwencja po przerwie w stosunku do 2019 r. | uczestnicy w roku / uczestnicy w 2019 r. × 100 | słupkowy: lata 2019–2026 jako % poziomu z 2019 r. |
-| 6. Porównanie biegów | udział biegu w łącznej frekwencji; średni roczny wzrost | uczestnicy biegu / suma uczestników w roku; (ostatni rok / pierwszy rok)^(1 / liczba lat) − 1 | warstwowy: lata i suma uczestników z podziałem na biegi |
+| 6. Porównanie biegów | udział biegu w łącznej frekwencji; średni roczny wzrost | uczestnicy biegu / suma uczestników w roku; (ostatni rok / pierwszy rok)^(1 / liczba lat) − 1 | słupkowy skumulowany: lata i suma uczestników z podziałem na biegi |
 
 Pierwsze obserwacje z pobranych danych, które aplikacja ma pokazać i wyjaśnić:
 

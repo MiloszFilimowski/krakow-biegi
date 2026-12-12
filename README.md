@@ -11,6 +11,7 @@ uv sync
 uv run python -m biegi.etl            # buduje bazę data/biegi.db z plików w data/raw
 uv run python -m biegi.etl --download # najpierw pobiera świeże dane z portalu
 uv run pytest                         # testy
+uv run streamlit run app.py           # aplikacja w przeglądarce
 ```
 
 ## Układ projektu
@@ -20,4 +21,6 @@ uv run pytest                         # testy
 - `biegi/cleaning.py` – czyszczenie pojedynczych wartości (czas, numer edycji, nazwiska, kraje)
 - `biegi/transform.py` – zamiana surowych tabel na edycje i zwycięstwa
 - `biegi/load.py`, `biegi/schema.sql` – budowa bazy SQLite i kontrola danych
+- `biegi/analysis.py` – miary liczone z bazy (frekwencja, udział kobiet, trend czasów)
+- `biegi/charts.py`, `app.py` – wykresy i aplikacja Streamlit
 - `docs/` – dokumentacja (`dokumentacja.md`, diagramy, `build.sh` buduje PDF i DOCX do `out/`)
