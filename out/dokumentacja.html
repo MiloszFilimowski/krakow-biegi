@@ -132,6 +132,11 @@ font-weight: normal;
 color: #1e4e79;
 page-break-after: avoid;
 }
+h3 {
+font-size: 11.5pt;
+font-weight: bold;
+page-break-after: avoid;
+}
 table {
 border-collapse: collapse;
 width: 100%;
@@ -180,28 +185,49 @@ font-size: 0.9em;
 <body>
 <header id="title-block-header">
 <h1 class="title">Analiza frekwencji krakowskich imprez biegowych</h1>
-<p class="subtitle">Aplikacja analityczna – projekt i dokumentacja</p>
+<p class="subtitle">Dokumentacja aplikacji analitycznej</p>
 <p class="author">Miłosz Filimowski</p>
-<p class="date">grudzień 2026</p>
+<p class="date">12.12.2026</p>
 </header>
-<h1 id="cel-projektu">1. Cel projektu</h1>
-<p>Celem projektu było zbudowanie aplikacji, która analizuje frekwencję
-i wyniki imprez biegowych organizowanych w Krakowie w latach 2002–2026.
-Aplikacja pobiera dane z miejskiego portalu Otwarte Dane Kraków,
-porządkuje je w jednej bazie danych i pokazuje wyniki analiz na
-interaktywnych wykresach.</p>
-<p>Dokument opisuje wymagania, źródła danych, trzy modele danych
-(pojęciowy, logiczny i fizyczny), proces przetwarzania danych, sposób
-ich analizy oraz gotową aplikację.</p>
-<h1 id="wymagania-biznesowe">2. Wymagania biznesowe</h1>
-<ul>
-<li>Aplikacja ma zawierać dane o krakowskich imprezach biegowych: liczbę
-uczestników (ogółem, kobiet i mężczyzn) oraz zwycięzców, ich kraje i
-czasy.</li>
-<li>Dane mają pochodzić z jednego źródła: portalu Otwarte Dane Kraków
-(Urząd Miasta Krakowa, dostawca danych: Zarząd Infrastruktury Sportowej
-w Krakowie).</li>
-<li>Aplikacja ma odpowiadać na pytania:
+<table>
+<tbody>
+<tr>
+<td>Wersja dokumentu</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>Wersja aplikacji</td>
+<td>1.0.0</td>
+</tr>
+<tr>
+<td>Data opracowania</td>
+<td>12.12.2026</td>
+</tr>
+<tr>
+<td>Autor</td>
+<td>Miłosz Filimowski</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>wersja końcowa</td>
+</tr>
+<tr>
+<td>Adres aplikacji</td>
+<td><a href="https://biegi.178.104.224.109.sslip.io" class="uri">https://biegi.178.104.224.109.sslip.io</a></td>
+</tr>
+<tr>
+<td>Kod źródłowy</td>
+<td><a href="https://github.com/MiloszFilimowski/krakow-biegi" class="uri">https://github.com/MiloszFilimowski/krakow-biegi</a></td>
+</tr>
+</tbody>
+</table>
+<h1 id="informacje-ogólne">1. Informacje ogólne</h1>
+<h2 id="cel-aplikacji">1.1. Cel aplikacji</h2>
+<p>Aplikacja analizuje frekwencję i wyniki imprez biegowych
+organizowanych w Krakowie w latach 2002–2026. Pobiera dane z miejskiego
+portalu Otwarte Dane Kraków, porządkuje je w jednej bazie danych i
+pokazuje wyniki analiz na interaktywnych wykresach.</p>
+<p>Aplikacja odpowiada na sześć pytań:</p>
 <ol type="1">
 <li>Jak zmieniała się liczba uczestników każdego biegu w kolejnych
 latach?</li>
@@ -213,22 +239,145 @@ wielokrotnie?</li>
 poziomu z 2019 roku?</li>
 <li>Które biegi rosną najszybciej i jaki mają udział w łącznej liczbie
 uczestników?</li>
-</ol></li>
-<li>Odbiorcami są organizator biegów, urząd miasta oraz osoby
-zainteresowane bieganiem w Krakowie.</li>
-<li>Użytkownik ma móc wybrać bieg, zakres lat i klasyfikację (kobiety
-lub mężczyźni), a wykresy mają się od razu przeliczać.</li>
-</ul>
-<h1 id="wymagania-techniczne">3. Wymagania techniczne</h1>
+</ol>
+<h2 id="przeznaczenie">1.2. Przeznaczenie</h2>
+<p>Aplikacja jest przeznaczona dla organizatorów biegów, pracowników
+urzędu miasta zajmujących się sportem oraz osób zainteresowanych
+bieganiem w Krakowie. Nie wymaga logowania ani znajomości baz danych:
+wszystkie analizy są dostępne z poziomu przeglądarki.</p>
+<h2 id="zakres-funkcjonalny">1.3. Zakres funkcjonalny</h2>
+<p>Aplikacja umożliwia:</p>
 <ul>
-<li>Aplikacja webowa uruchamiana w przeglądarce, bez instalowania
-czegokolwiek po stronie użytkownika.</li>
-<li>Całość działa na systemach macOS, Windows i Linux.</li>
-<li>Dane po pobraniu są zapisywane lokalnie, więc aplikacja działa także
-wtedy, gdy portal miasta jest niedostępny.</li>
-<li>Proces pobierania i ładowania danych można powtórzyć jednym
-poleceniem (np. po dodaniu przez miasto wyników z kolejnego roku).</li>
+<li>pobranie danych o 12 imprezach biegowych z API portalu Otwarte Dane
+Kraków;</li>
+<li>oczyszczenie i ujednolicenie danych oraz zapisanie ich w relacyjnej
+bazie danych;</li>
+<li>filtrowanie danych według biegu, zakresu lat i klasyfikacji
+zwycięzców;</li>
+<li>obliczanie miar: liczby uczestników, zmiany rok do roku, udziału
+kobiet, liczby zwycięstw, trendu czasów, średniego rocznego
+wzrostu;</li>
+<li>prezentowanie wyników na wykresach liniowych, słupkowych i
+punktowych oraz w tabelach.</li>
 </ul>
+<h2 id="ograniczenia">1.4. Ograniczenia</h2>
+<ul>
+<li>Źródło podaje dane roczne: jedna edycja biegu to jeden wiersz z
+liczbą uczestników i zwycięzcami. Aplikacja nie zawiera wyników
+wszystkich biegaczy, więc nie analizuje np. średniego czasu
+uczestników.</li>
+<li>Dystanse biegów i kontynenty krajów nie występują w źródle. Zostały
+uzupełnione w słowniku w kodzie projektu
+(<code>biegi/sources.py</code>).</li>
+<li>Cracovia Maraton Rim Push ma w źródle liczbę uczestników tylko dla 3
+z 22 lat, więc jego wyniki są niepełne.</li>
+<li>Dane aktualizuje się, uruchamiając ponownie proces ETL (punkt 9.4).
+Aplikacja nie pobiera ich sama.</li>
+<li>Aplikacja nie ma kont użytkowników ani eksportu wyników do
+pliku.</li>
+</ul>
+<h1 id="wymagania-funkcjonalne">2. Wymagania funkcjonalne</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>ID</th>
+<th>Wymaganie</th>
+<th>Opis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WF-01</td>
+<td>Pobranie danych</td>
+<td>Proces ETL pobiera 12 tabel z API portalu Otwarte Dane Kraków i
+zapisuje je bez zmian w folderze <code>data/raw</code>.</td>
+</tr>
+<tr>
+<td>WF-02</td>
+<td>Przygotowanie danych</td>
+<td>Proces ETL czyści dane, ujednolica je i ładuje do bazy SQLite, a na
+koniec sprawdza ich spójność.</td>
+</tr>
+<tr>
+<td>WF-03</td>
+<td>Filtry</td>
+<td>Użytkownik wybiera biegi, zakres lat i klasyfikację zwycięzców
+(wszyscy, kobiety, mężczyźni). Wszystkie wykresy przeliczają się od
+razu.</td>
+</tr>
+<tr>
+<td>WF-04</td>
+<td>Podsumowanie</td>
+<td>Aplikacja pokazuje łączną liczbę uczestników, liczbę odbytych
+edycji, rekord frekwencji i udział kobiet w ostatnim roku.</td>
+</tr>
+<tr>
+<td>WF-05</td>
+<td>Frekwencja</td>
+<td>Aplikacja pokazuje liczbę uczestników w kolejnych latach i zmianę do
+poprzedniej edycji.</td>
+</tr>
+<tr>
+<td>WF-06</td>
+<td>Udział kobiet</td>
+<td>Aplikacja pokazuje udział kobiet w każdym biegu oraz łączną liczbę
+kobiet i mężczyzn.</td>
+</tr>
+<tr>
+<td>WF-07</td>
+<td>Zwycięzcy</td>
+<td>Aplikacja pokazuje liczbę zwycięstw według kraju i kontynentu oraz
+listę zawodników z więcej niż jednym zwycięstwem.</td>
+</tr>
+<tr>
+<td>WF-08</td>
+<td>Czasy</td>
+<td>Dla wybranego biegu aplikacja pokazuje czasy zwycięzców, linię
+trendu, rekord trasy i tempo zmiany czasu w sekundach na rok.</td>
+</tr>
+<tr>
+<td>WF-09</td>
+<td>COVID-19</td>
+<td>Aplikacja pokazuje frekwencję od 2019 r. jako procent poziomu z 2019
+r. i wymienia biegi, które nie odbyły się w latach 2020–2021.</td>
+</tr>
+<tr>
+<td>WF-10</td>
+<td>Porównanie biegów</td>
+<td>Aplikacja pokazuje łączną frekwencję z podziałem na biegi i średni
+roczny wzrost każdego biegu.</td>
+</tr>
+<tr>
+<td>WF-11</td>
+<td>Brak danych</td>
+<td>Gdy wybrane filtry nie obejmują żadnych danych, aplikacja wyświetla
+komunikat z podpowiedzią zamiast pustego wykresu.</td>
+</tr>
+</tbody>
+</table>
+<h1 id="wymagania-niefunkcjonalne">3. Wymagania niefunkcjonalne</h1>
+<ul>
+<li>Aplikacja działa w przeglądarce internetowej. Użytkownik nie
+instaluje żadnego oprogramowania.</li>
+<li>Interfejs jest dostępny w języku polskim. Liczby są zapisywane w
+polskim formacie (np. 16 154, 36,9%).</li>
+<li>Dane są przesyłane przez połączenie HTTPS.</li>
+<li>Aplikacja działa niezależnie od portalu miasta: korzysta z bazy
+zbudowanej wcześniej z pobranych danych.</li>
+<li>Proces ETL można powtórzyć jednym poleceniem i za każdym razem daje
+ten sam wynik, bo buduje bazę od nowa z tych samych plików.</li>
+<li>Dane są wczytywane z bazy raz i przechowywane w pamięci podręcznej
+aplikacji, więc zmiana filtrów nie wymaga ponownego odczytu bazy.</li>
+<li>Na serwerze aplikacja ma limit 512 MB pamięci i jednego rdzenia
+procesora.</li>
+</ul>
+<h1 id="architektura-aplikacji">4. Architektura aplikacji</h1>
+<h2 id="technologie">4.1. Technologie</h2>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -238,39 +387,154 @@ poleceniem (np. po dodaniu przez miasto wyników z kolejnego roku).</li>
 <thead>
 <tr>
 <th>Warstwa</th>
-<th>Narzędzie</th>
+<th>Technologia</th>
 <th>Rola</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td>Język</td>
+<td>Python 3.11 lub nowszy</td>
+<td>cały projekt</td>
+</tr>
+<tr>
 <td>Pobranie danych</td>
-<td>Python (biblioteka <code>requests</code>)</td>
+<td>biblioteka <code>requests</code></td>
 <td>odczyt tabel z API portalu</td>
 </tr>
 <tr>
-<td>Przetwarzanie (ETL)</td>
-<td>Python (biblioteka <code>pandas</code>)</td>
-<td>czyszczenie, ujednolicenie, ładowanie</td>
+<td>Przetwarzanie danych</td>
+<td>biblioteka <code>pandas</code> 3.1</td>
+<td>czyszczenie, ujednolicenie, obliczanie miar</td>
 </tr>
 <tr>
 <td>Baza danych</td>
 <td>SQLite</td>
-<td>przechowywanie danych w modelu relacyjnym</td>
+<td>przechowywanie danych w modelu relacyjnym, widok z miarami</td>
 </tr>
 <tr>
-<td>Analiza</td>
-<td>SQL (widoki) i <code>pandas</code></td>
-<td>obliczanie miar</td>
+<td>Interfejs</td>
+<td>Streamlit 1.68</td>
+<td>strona z filtrami, zakładkami i tabelami</td>
 </tr>
 <tr>
-<td>Prezentacja</td>
-<td>Streamlit i Plotly</td>
-<td>strona z filtrami i wykresami</td>
+<td>Wykresy</td>
+<td>Plotly 7.2</td>
+<td>interaktywne wykresy</td>
+</tr>
+<tr>
+<td>Testy</td>
+<td>pytest</td>
+<td>testy automatyczne</td>
+</tr>
+<tr>
+<td>Wdrożenie</td>
+<td>Docker, serwer Caddy</td>
+<td>uruchomienie na serwerze i połączenie HTTPS</td>
 </tr>
 </tbody>
 </table>
-<h1 id="źródła-danych">4. Źródła danych</h1>
+<h2 id="schemat-działania">4.2. Schemat działania</h2>
+<ol type="1">
+<li>Proces ETL pobiera 12 tabel z API portalu Otwarte Dane Kraków.</li>
+<li>Surowe tabele są zapisywane bez zmian w folderze
+<code>data/raw</code>.</li>
+<li>Proces ETL czyści dane, ujednolica je i ładuje do bazy
+<code>data/biegi.db</code>, a następnie sprawdza ich spójność.</li>
+<li>Użytkownik otwiera aplikację w przeglądarce.</li>
+<li>Aplikacja odczytuje dane z bazy.</li>
+<li>Użytkownik wybiera filtry i zakładkę z analizą.</li>
+<li>Aplikacja oblicza miary dla wybranych danych i wyświetla wykresy
+oraz tabele.</li>
+</ol>
+<p>Kroki 1–3 odpowiadają klasycznemu podziałowi na źródło danych, obszar
+przygotowania danych i bazę analityczną:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Element</th>
+<th>W projekcie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Źródło danych (OLTP)</td>
+<td>API portalu Otwarte Dane Kraków</td>
+</tr>
+<tr>
+<td>Obszar przygotowania danych (DSA)</td>
+<td>surowe pliki JSON w folderze <code>data/raw</code></td>
+</tr>
+<tr>
+<td>Baza analityczna (DW)</td>
+<td>baza SQLite <code>biegi.db</code> w modelu relacyjnym</td>
+</tr>
+<tr>
+<td>ETL</td>
+<td>moduły <code>extract</code>, <code>transform</code>,
+<code>load</code> (punkt 5.6)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="moduły-aplikacji">4.3. Moduły aplikacji</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Moduł</th>
+<th>Zadanie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>biegi/sources.py</code></td>
+<td>słownik biegów (adres tabeli w API, kategoria, dystans) i słownik
+krajów z kontynentami</td>
+</tr>
+<tr>
+<td><code>biegi/extract.py</code></td>
+<td>pobieranie tabel z API portalu</td>
+</tr>
+<tr>
+<td><code>biegi/cleaning.py</code></td>
+<td>czyszczenie pojedynczych wartości: czasów, numerów edycji, nazwisk,
+nazw krajów</td>
+</tr>
+<tr>
+<td><code>biegi/transform.py</code></td>
+<td>zamiana surowych tabel na jednolite edycje i zwycięstwa</td>
+</tr>
+<tr>
+<td><code>biegi/load.py</code>, <code>biegi/schema.sql</code></td>
+<td>budowa bazy danych i kontrola spójności</td>
+</tr>
+<tr>
+<td><code>biegi/etl.py</code></td>
+<td>uruchomienie całego procesu ETL</td>
+</tr>
+<tr>
+<td><code>biegi/analysis.py</code></td>
+<td>odczyt danych z bazy i obliczanie miar</td>
+</tr>
+<tr>
+<td><code>biegi/charts.py</code></td>
+<td>wykresy</td>
+</tr>
+<tr>
+<td><code>app.py</code></td>
+<td>interfejs użytkownika: filtry, podsumowanie i zakładki</td>
+</tr>
+</tbody>
+</table>
+<h1 id="struktura-danych">5. Struktura danych</h1>
+<h2 id="źródła-danych">5.1. Źródła danych</h2>
 <p>Dane pochodzą z kategorii „Sport i rekreacja” portalu <a href="https://otwartedane.um.krakow.pl" class="uri">https://otwartedane.um.krakow.pl</a>. Portal udostępnia je
 przez API (adresy zaczynające się od
 <code>https://api.um.krakow.pl/</code>) w formacie JSON. Każdy wiersz
@@ -374,7 +638,7 @@ opisuje jedną edycję biegu w jednym roku.</p>
 <p>Kolumny w tabelach źródłowych: rok, numer edycji, liczba uczestników
 ogółem, liczba mężczyzn, liczba kobiet oraz – osobno dla mężczyzn i
 kobiet – zwycięzca, jego narodowość i czas.</p>
-<h2 id="ocena-jakości-danych">Ocena jakości danych</h2>
+<h2 id="ocena-jakości-danych">5.2. Ocena jakości danych</h2>
 <p>Przegląd pobranych danych pokazał, że tabel nie da się połączyć bez
 wcześniejszego uporządkowania:</p>
 <table>
@@ -455,7 +719,7 @@ wierszy</td>
 </tr>
 </tbody>
 </table>
-<h1 id="model-pojęciowy">5. Model pojęciowy</h1>
+<h2 id="model-pojęciowy">5.3. Model pojęciowy</h2>
 <p>Model pojęciowy pokazuje, o czym są dane, bez szczegółów
 technicznych.</p>
 <ul>
@@ -486,7 +750,7 @@ encji</figcaption>
 <p>Prostokąty to encje, owale to atrybuty (podkreślony atrybut jest
 kluczem), a romby to związki. Atrybut „uczestnicy” jest złożony: składa
 się z liczby kobiet i liczby mężczyzn.</p>
-<h1 id="model-logiczny">6. Model logiczny</h1>
+<h2 id="model-logiczny">5.4. Model logiczny</h2>
 <p>W modelu logicznym związek „wygrywa” (wiele do wielu) staje się
 osobną tabelą <code>zwyciestwo</code>. Każda tabela ma klucz główny
 (PK), a powiązania są zapisane kluczami obcymi (FK).</p>
@@ -495,7 +759,7 @@ osobną tabelą <code>zwyciestwo</code>. Każda tabela ma klucz główny
 <figcaption aria-hidden="true">Model logiczny – tabele i
 powiązania</figcaption>
 </figure>
-<h2 id="tabela-kategoria">Tabela <code>kategoria</code></h2>
+<h3 id="tabela-kategoria">Tabela <code>kategoria</code></h3>
 <table>
 <thead>
 <tr>
@@ -514,7 +778,7 @@ powiązania</figcaption>
 </tr>
 </tbody>
 </table>
-<h2 id="tabela-bieg">Tabela <code>bieg</code></h2>
+<h3 id="tabela-bieg">Tabela <code>bieg</code></h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -550,7 +814,7 @@ Maratonu</td>
 </tr>
 </tbody>
 </table>
-<h2 id="tabela-edycja">Tabela <code>edycja</code></h2>
+<h3 id="tabela-edycja">Tabela <code>edycja</code></h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -610,7 +874,7 @@ tego roku żadnych danych</td>
 </tr>
 </tbody>
 </table>
-<h2 id="tabela-zwyciestwo">Tabela <code>zwyciestwo</code></h2>
+<h3 id="tabela-zwyciestwo">Tabela <code>zwyciestwo</code></h3>
 <table>
 <thead>
 <tr>
@@ -641,7 +905,7 @@ tego roku żadnych danych</td>
 </tr>
 </tbody>
 </table>
-<h2 id="tabela-zawodnik">Tabela <code>zawodnik</code></h2>
+<h3 id="tabela-zawodnik">Tabela <code>zawodnik</code></h3>
 <table>
 <thead>
 <tr>
@@ -664,7 +928,7 @@ tego roku żadnych danych</td>
 </tr>
 </tbody>
 </table>
-<h2 id="tabela-kraj">Tabela <code>kraj</code></h2>
+<h3 id="tabela-kraj">Tabela <code>kraj</code></h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -691,7 +955,7 @@ tego roku żadnych danych</td>
 </tr>
 </tbody>
 </table>
-<h1 id="model-fizyczny">7. Model fizyczny</h1>
+<h2 id="model-fizyczny">5.5. Model fizyczny</h2>
 <p>Dane są przechowywane w bazie SQLite, czyli w jednym pliku
 <code>biegi.db</code>. Taka baza nie wymaga serwera, a przy tej ilości
 danych (około 200 edycji) jest w zupełności wystarczająca.</p>
@@ -771,7 +1035,7 @@ zapisywane w tabelach. Wylicza je widok:</li>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> bieg b <span class="kw">ON</span> b.id_biegu <span class="op">=</span> e.id_biegu</span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> e.czy_odbyla_sie <span class="op">=</span> <span class="dv">1</span></span>
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>WINDOW okno <span class="kw">AS</span> (<span class="kw">PARTITION</span> <span class="kw">BY</span> e.id_biegu, e.dystans_m <span class="kw">ORDER</span> <span class="kw">BY</span> e.rok);</span></code></pre></div>
-<h1 id="proces-etl">8. Proces ETL</h1>
+<h2 id="proces-etl">5.6. Proces ETL</h2>
 <p>Proces ETL (Extract, Transform, Load) pobiera dane z portalu,
 porządkuje je i ładuje do bazy. Uruchamia się go jednym poleceniem i
 można go powtarzać: za każdym razem buduje bazę od nowa z tych samych
@@ -781,7 +1045,7 @@ portalu i zapisuje każdą bez zmian jako plik JSON w folderze
 <code>data/raw</code>. Surowe pliki zostają jako dowód, co dokładnie
 przyszło ze źródła.</p>
 <p><strong>Transform – przekształcenie.</strong> Reguły odpowiadają
-problemom opisanym w rozdziale 4:</p>
+problemom opisanym w punkcie 5.2:</p>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -890,8 +1154,9 @@ zawodnika.</li>
 <p>Rozbieżności są wypisywane w raporcie z ładowania. Po załadowaniu
 baza zawiera 203 edycje (167 odbytych), 308 zwycięstw, 183 zawodników i
 17 krajów.</p>
-<h1 id="sposób-analizy-danych">9. Sposób analizy danych</h1>
-<p>Każde pytanie z rozdziału 2 ma swoją miarę i swój wykres.</p>
+<h1 id="algorytmy-analityczne">6. Algorytmy analityczne</h1>
+<h2 id="miary">6.1. Miary</h2>
+<p>Każde pytanie z punktu 1.1 ma swoją miarę i swój wykres.</p>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -951,7 +1216,28 @@ biegi</td>
 </tr>
 </tbody>
 </table>
-<p>Najważniejsze wyniki analizy:</p>
+<p>Lata, w których bieg się nie odbył, nie są liczone jako zero. Zmiana
+rok do roku jest liczona do poprzedniej odbytej edycji, a na wykresach
+liniowych w takich latach linia jest przerwana.</p>
+<h2 id="filtrowanie-danych">6.2. Filtrowanie danych</h2>
+<p>Użytkownik wybiera w panelu po lewej stronie:</p>
+<ul>
+<li>biegi – dowolny zestaw z 12 biegów; domyślnie wybrane są wszystkie
+imprezy z kategorii „bieg”;</li>
+<li>zakres lat – od 2002 do 2026;</li>
+<li>klasyfikację zwycięzców – wszyscy, kobiety albo mężczyźni; dotyczy
+zakładek „Zwycięzcy” i „Czasy”.</li>
+</ul>
+<p>Przykład: wybranie tylko Cracovia Maratonu i lat 2014–2026 pokazuje
+frekwencję, udział kobiet i zwycięzców maratonu z tych lat.</p>
+<h2 id="trend-czasów-zwycięzców">6.3. Trend czasów zwycięzców</h2>
+<p>Trend jest wyznaczany metodą najmniejszych kwadratów: do punktów
+(rok, czas zwycięzcy w sekundach) dopasowywana jest prosta. Jej
+nachylenie mówi, o ile sekund średnio zmienia się czas zwycięzcy co rok.
+Wartość ujemna oznacza, że zwycięzcy biegają coraz szybciej. Trend jest
+liczony osobno dla kobiet i mężczyzn, gdy bieg ma czasy z co najmniej
+dwóch lat.</p>
+<h2 id="najważniejsze-wyniki">6.4. Najważniejsze wyniki</h2>
 <ul>
 <li>Cracovia Maraton: 718 uczestników w 2002 r. i 6 670 w 2026 r.;
 udział kobiet wzrósł z 4,0% do 19,2%.</li>
@@ -962,26 +1248,29 @@ r.).</li>
 <li>W 2020 r. nie odbył się żaden bieg. W 2021 r. wróciły tylko dwa:
 Cracovia Półmaraton Królewski i Bieg Trzech Kopców.</li>
 </ul>
-<h1 id="aplikacja">10. Aplikacja</h1>
-<p>Aplikacja jest jedną stroną z panelem filtrów (bieg, zakres lat,
-klasyfikacja) i sześcioma zakładkami, po jednej na każde pytanie:</p>
+<h1 id="interfejs-użytkownika">7. Interfejs użytkownika</h1>
+<p>Aplikacja jest jedną stroną. Po lewej stronie znajduje się panel
+filtrów (punkt 6.2). Na górze strony są cztery liczby podsumowujące
+wybrany zakres: łączna liczba uczestników, liczba odbytych edycji,
+rekord frekwencji i udział kobiet w ostatnim roku. Pod nimi jest sześć
+zakładek, po jednej na każde pytanie:</p>
 <ol type="1">
 <li><strong>Frekwencja</strong> – liczba uczestników w kolejnych latach
-i zmiana rok do roku.</li>
-<li><strong>Kobiety i mężczyźni</strong> – udział kobiet w kolejnych
-latach.</li>
-<li><strong>Zwycięzcy</strong> – kraje i kontynenty zwycięzców,
+i zmiana do poprzedniej edycji.</li>
+<li><strong>Kobiety i mężczyźni</strong> – udział kobiet w każdym biegu
+oraz łączna liczba kobiet i mężczyzn.</li>
+<li><strong>Zwycięzcy</strong> – zwycięstwa według kraju i kontynentu,
 zawodnicy z wieloma zwycięstwami.</li>
-<li><strong>Czasy</strong> – czasy zwycięzców z linią trendu i rekordami
-trasy.</li>
-<li><strong>COVID-19</strong> – przerwa w latach 2020–2021 i powrót
-frekwencji.</li>
-<li><strong>Porównanie biegów</strong> – udział biegów w łącznej
-frekwencji i tempo wzrostu.</li>
+<li><strong>Czasy</strong> – wybór biegu, rekordy trasy, tempo zmiany
+czasu i wykres czasów z linią trendu.</li>
+<li><strong>COVID-19</strong> – frekwencja jako procent poziomu z 2019
+r. i lista biegów, które się nie odbyły.</li>
+<li><strong>Porównanie biegów</strong> – łączna frekwencja z podziałem
+na biegi i tabela tempa wzrostu.</li>
 </ol>
-<p>Nad zakładkami znajdują się cztery liczby podsumowujące wybrany
-zakres: łączna liczba uczestników, liczba odbytych edycji, rekordowa
-frekwencja i udział kobiet w ostatnim roku.</p>
+<p>Po najechaniu kursorem na wykres pojawia się dokładna wartość. Gdy
+filtry nie obejmują żadnych danych, zamiast wykresu pojawia się
+komunikat, co zmienić.</p>
 <p>Zrzuty ekranu pokazują aplikację z domyślnymi filtrami: wszystkie
 imprezy z kategorii „bieg”, lata 2002–2026.</p>
 <figure>
@@ -1019,66 +1308,225 @@ procent poziomu z 2019 r.</figcaption>
 <figcaption aria-hidden="true">Zakładka „Porównanie biegów”: łączna
 frekwencja z podziałem na biegi</figcaption>
 </figure>
-<h1 id="uruchomienie">11. Uruchomienie</h1>
-<p>Do uruchomienia potrzebny jest Python oraz narzędzie <code>uv</code>,
-które instaluje biblioteki.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> sync                               <span class="co"># instaluje biblioteki</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python <span class="at">-m</span> biegi.etl <span class="at">--download</span> <span class="co"># pobiera dane z portalu i buduje bazę</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run streamlit run app.py           <span class="co"># otwiera aplikację w przeglądarce</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run pytest                         <span class="co"># uruchamia testy (59)</span></span></code></pre></div>
+<h1 id="instrukcja-użytkownika">8. Instrukcja użytkownika</h1>
+<h2 id="wykonanie-analizy">8.1. Wykonanie analizy</h2>
+<ol type="1">
+<li>Otwórz aplikację w przeglądarce: <a href="https://biegi.178.104.224.109.sslip.io" class="uri">https://biegi.178.104.224.109.sslip.io</a>.</li>
+<li>W panelu po lewej stronie wybierz biegi, które chcesz porównać. Bieg
+usuwa się krzyżykiem przy jego nazwie, a dodaje z listy rozwijanej.</li>
+<li>Suwakiem „Lata” ustaw zakres lat.</li>
+<li>Odczytaj cztery liczby podsumowujące na górze strony.</li>
+<li>Wybierz zakładkę z pytaniem, które Cię interesuje.</li>
+<li>Najedź kursorem na wykres, aby zobaczyć dokładne wartości.
+Kliknięcie nazwy biegu w legendzie ukrywa go na wykresie.</li>
+<li>W zakładce „Czasy” wybierz z listy bieg, którego czasy chcesz
+zobaczyć.</li>
+<li>W zakładkach „Zwycięzcy” i „Czasy” możesz ograniczyć wyniki do
+kobiet albo mężczyzn opcją „Klasyfikacja zwycięzców”.</li>
+</ol>
+<h2 id="typowe-problemy">8.2. Typowe problemy</h2>
+<ul>
+<li>Komunikat „Dla wybranych filtrów nie ma żadnej odbytej edycji”:
+wybrane biegi nie odbyły się w wybranych latach. Dodaj biegi albo
+poszerz zakres lat.</li>
+<li>Komunikat „Żaden z wybranych biegów nie odbył się w 2019 r.” w
+zakładce „COVID-19”: wybrane biegi powstały po 2019 r. (np. Krakowski
+Bieg Kobiet), więc nie ma z czym porównać. Dodaj bieg, który odbył się w
+2019 r.</li>
+<li>Komunikat „Brak czasów zwycięzców” w zakładce „Czasy”: źródło nie
+podaje czasów dla wybranych biegów (np. Cracovia Walkathon odbywa się
+bez pomiaru czasu).</li>
+<li>Przerwa w linii na wykresie: w tym roku bieg się nie odbył,
+najczęściej w latach 2020–2021.</li>
+<li>Strona długo się wczytuje przy pierwszym otwarciu: aplikacja
+uruchamia się na serwerze. Kolejne zmiany filtrów działają od razu.</li>
+</ul>
+<h1 id="instalacja-i-konfiguracja">9. Instalacja i konfiguracja</h1>
+<h2 id="wymagania">9.1. Wymagania</h2>
+<ul>
+<li>System operacyjny macOS, Linux lub Windows.</li>
+<li>Python 3.11 lub nowszy oraz narzędzie <code>uv</code>, które
+instaluje biblioteki z pliku <code>uv.lock</code>.</li>
+<li>Przeglądarka internetowa.</li>
+<li>Dostęp do internetu – tylko do pobrania bibliotek i danych z
+portalu.</li>
+<li>Do uruchomienia na serwerze: Docker oraz serwer WWW z obsługą HTTPS
+(w projekcie: Caddy).</li>
+</ul>
+<h2 id="instalacja-lokalna">9.2. Instalacja lokalna</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/MiloszFilimowski/krakow-biegi.git</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> krakow-biegi</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> sync                               <span class="co"># instaluje biblioteki</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python <span class="at">-m</span> biegi.etl <span class="at">--download</span> <span class="co"># pobiera dane z portalu i buduje bazę</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run streamlit run app.py           <span class="co"># otwiera aplikację w przeglądarce</span></span></code></pre></div>
 <p>Polecenie <code>uv run python -m biegi.etl</code> bez
 <code>--download</code> buduje bazę z plików zapisanych wcześniej w
-folderze <code>data/raw</code>.</p>
-<h1 id="zakres-wykonanych-prac">12. Zakres wykonanych prac</h1>
+folderze <code>data/raw</code>. Repozytorium zawiera te pliki i gotową
+bazę, więc aplikację można uruchomić także bez dostępu do portalu.</p>
+<h2 id="wdrożenie-na-serwerze">9.3. Wdrożenie na serwerze</h2>
+<p>Aplikacja działa na serwerze w kontenerze Docker. Kontener nasłuchuje
+tylko lokalnie (port 3105), a z internetu udostępnia go serwer Caddy
+przez HTTPS. Caddy sam uzyskuje i odnawia certyfikat.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/MiloszFilimowski/krakow-biegi.git /srv/krakow-biegi</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> /srv/krakow-biegi</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose up <span class="at">-d</span> <span class="at">--build</span></span></code></pre></div>
+<p>Wpis w konfiguracji serwera Caddy:</p>
+<pre><code>biegi.178.104.224.109.sslip.io {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:3105
+}</code></pre>
+<p>Adres korzysta z usługi sslip.io, która zamienia nazwę zawierającą
+adres IP na ten adres. Nie wymaga własnej domeny, ale działa tylko
+dopóki serwer ma ten sam adres IP.</p>
+<h2 id="aktualizacja-danych">9.4. Aktualizacja danych</h2>
+<p>Gdy miasto opublikuje wyniki z kolejnego roku, wystarczy ponownie
+uruchomić proces ETL z opcją <code>--download</code>, zapisać zmiany w
+repozytorium i na serwerze wykonać <code>git pull</code> oraz
+<code>docker compose up -d --build</code>. Nowy bieg dodaje się jednym
+wpisem w słowniku biegów w pliku <code>biegi/sources.py</code>.</p>
+<h1 id="bezpieczeństwo">10. Bezpieczeństwo</h1>
+<ul>
+<li>Aplikacja nie zbiera danych od użytkowników: nie ma logowania,
+formularzy ani przesyłania plików.</li>
+<li>Aplikacja korzysta wyłącznie z danych publicznych, udostępnionych
+przez Urząd Miasta Krakowa do swobodnego wykorzystania. Nie przetwarza
+danych wrażliwych.</li>
+<li>Aplikacja tylko odczytuje bazę danych. Bazę zmienia wyłącznie proces
+ETL uruchamiany przez administratora.</li>
+<li>Proces ETL zapisuje dane do bazy zapytaniami z parametrami, a nie
+przez sklejanie tekstu zapytania, więc dane ze źródła nie mogą zmienić
+zapytania SQL.</li>
+<li>Dane z portalu są traktowane wyłącznie jako dane: są sprawdzane (np.
+odpowiedź bez pola z danymi jest odrzucana) i nigdy nie są wykonywane
+jako kod.</li>
+<li>Połączenie z aplikacją jest szyfrowane (HTTPS, certyfikat odnawiany
+automatycznie).</li>
+<li>Kontener z aplikacją nie jest dostępny bezpośrednio z internetu i ma
+ograniczoną pamięć oraz moc procesora.</li>
+<li>Wysyłanie statystyk użycia Streamlit jest wyłączone.</li>
+</ul>
+<h1 id="testy">11. Testy</h1>
+<p>Projekt ma 59 testów automatycznych (pytest). Uruchamia się je
+poleceniem <code>uv run pytest</code>. Wybrane scenariusze:</p>
 <table>
 <colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
 </colgroup>
 <thead>
 <tr>
-<th>Część</th>
-<th>Wynik</th>
+<th>ID</th>
+<th>Scenariusz</th>
+<th>Oczekiwany rezultat</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Projekt</td>
-<td>wymagania, model pojęciowy, logiczny i fizyczny, opis ETL i analiz
-(rozdziały 2–9)</td>
+<td>T-01</td>
+<td>Odczyt numeru edycji zapisanego cyframi rzymskimi</td>
+<td>„XIV” daje 14, „brak wydarzenia” daje brak numeru.</td>
 </tr>
 <tr>
-<td>Proces ETL</td>
-<td>skrypt pobierający 12 tabel z portalu, czyszczący dane i budujący
-bazę</td>
+<td>T-02</td>
+<td>Odczyt czasu w dwóch formatach ze źródła</td>
+<td>„02:19:23” daje 8363 s, „1900-01-01T00:12:29” daje 749 s.</td>
 </tr>
 <tr>
-<td>Baza danych</td>
-<td>plik <code>biegi.db</code>: 203 edycje, 308 zwycięstw, 183
-zawodników, 17 krajów</td>
+<td>T-03</td>
+<td>Ujednolicenie pisowni zawodnika</td>
+<td>„Hillary Kiptum Maiyo Kimaiyo” i „Hilary Kiptum Maiyo Kimaiyo” to
+jedna osoba z 7 zwycięstwami.</td>
 </tr>
 <tr>
-<td>Aplikacja</td>
-<td>strona z filtrami i sześcioma zakładkami z wykresami (rozdział
-10)</td>
+<td>T-04</td>
+<td>Rok oznaczony jako „brak wydarzenia”</td>
+<td>Edycja zostaje w bazie jako nieodbyta, bez uczestników i
+zwycięzców.</td>
 </tr>
 <tr>
-<td>Testy</td>
-<td>59 testów automatycznych: czyszczenie danych, budowa bazy,
-obliczenia miar</td>
+<td>T-05</td>
+<td>Tabela Krakowskiego Biegu Kobiet o innym układzie</td>
+<td>Dystans, data i zwyciężczyni są odczytane poprawnie.</td>
+</tr>
+<tr>
+<td>T-06</td>
+<td>Pełny proces ETL na danych z portalu</td>
+<td>Baza ma 203 edycje i 12 biegów, jedyną uwagą jest zawodniczka podana
+przy dwóch krajach.</td>
+</tr>
+<tr>
+<td>T-07</td>
+<td>Zgodność liczb ze źródłem</td>
+<td>Cracovia Maraton: 718 uczestników w 2002 r. i 6 670 w 2026 r.</td>
+</tr>
+<tr>
+<td>T-08</td>
+<td>Widok z miarami</td>
+<td>Udział kobiet w Cracovia Maratonie 2026 wynosi 19,2%, zmiana do 2025
+r. +5,4%.</td>
+</tr>
+<tr>
+<td>T-09</td>
+<td>Zmiana rok do roku przy przerwie w biegu</td>
+<td>Lata bez biegu są pominięte, zmiana jest liczona do poprzedniej
+odbytej edycji.</td>
+</tr>
+<tr>
+<td>T-10</td>
+<td>Udział biegów w łącznej frekwencji</td>
+<td>Udziały w każdym roku sumują się do 100%.</td>
+</tr>
+<tr>
+<td>T-11</td>
+<td>Trend czasów zwycięzców</td>
+<td>Nachylenie prostej jest zgodne z obliczeniem kontrolnym; przy jednym
+roku trend nie jest liczony.</td>
 </tr>
 </tbody>
 </table>
-<h1 id="podsumowanie">13. Podsumowanie</h1>
-<p>Projekt opiera się na otwartych danych miasta Krakowa o dwunastu
-imprezach biegowych z lat 2002–2026. Dane źródłowe są niejednolite,
-dlatego główną częścią pracy było ich uporządkowanie w jednym modelu
-relacyjnym: kategoria, bieg, edycja, zwycięstwo, zawodnik i kraj. Na tak
-przygotowanej bazie aplikacja odpowiada na sześć pytań o frekwencję,
-udział kobiet, zwycięzców, czasy, wpływ pandemii i porównanie
-biegów.</p>
-<p>Rozwiązanie jest łatwe do rozwijania: po opublikowaniu przez miasto
-wyników z kolejnego roku wystarczy ponownie uruchomić proces ETL, a po
-dodaniu nowego biegu – dopisać jeden wiersz w słowniku biegów.</p>
+<p>Wszystkie 59 testów przechodzi. Dodatkowo aplikację sprawdzono w
+przeglądarce Chrome: wszystkie zakładki wyświetlają wykresy bez błędów,
+zarówno uruchomione lokalnie, jak i pod adresem publicznym.</p>
+<h1 id="utrzymanie-i-historia-zmian">12. Utrzymanie i historia
+zmian</h1>
+<h2 id="utrzymanie">12.1. Utrzymanie</h2>
+<p>Kod jest przechowywany w publicznym repozytorium na GitHubie. Po
+każdej zmianie należy uruchomić testy, a na serwerze pobrać zmiany i
+przebudować kontener (punkt 9.3). Dane aktualizuje się według punktu
+9.4, najlepiej raz w roku, po opublikowaniu przez miasto wyników z
+kolejnego sezonu.</p>
+<h2 id="historia-wersji">12.2. Historia wersji</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Wersja</th>
+<th>Data</th>
+<th>Zmiany</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.0.0</td>
+<td>12.12.2026</td>
+<td>Pierwsze wydanie: proces ETL, baza danych, aplikacja z sześcioma
+analizami, wdrożenie na serwerze.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="planowane-rozszerzenia">12.3. Planowane rozszerzenia</h2>
+<ul>
+<li>Automatyczne pobieranie danych z portalu raz w miesiącu.</li>
+<li>Eksport wykresów i tabel do plików CSV i PDF.</li>
+<li>Mapa krajów zwycięzców.</li>
+<li>Wyniki wszystkich uczestników, jeśli miasto je udostępni –
+pozwoliłyby analizować np. średni czas i grupy wiekowe.</li>
+<li>Stały adres w domenie zamiast adresu opartego na IP serwera.</li>
+</ul>
 </body>
 </html>
