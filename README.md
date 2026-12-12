@@ -14,6 +14,13 @@ uv run pytest                         # testy
 uv run streamlit run app.py           # aplikacja w przeglądarce
 ```
 
+## Uruchomienie na serwerze (Docker)
+
+```bash
+docker compose up -d --build
+docker compose logs tunnel | grep trycloudflare.com   # publiczny adres aplikacji
+```
+
 ## Układ projektu
 
 - `biegi/sources.py` – słownik biegów (adres tabeli, kategoria, dystans) i krajów
