@@ -1,17 +1,11 @@
 # Uruchomienie na serwerze: docker compose up -d --build
-# Adres aplikacji: docker compose logs tunnel | grep trycloudflare.com
+# Aplikacja nasłuchuje tylko lokalnie (127.0.0.1:3105). Publicznie wystawia ją Caddy na serwerze:
+# https://biegi.178.104.224.109.sslip.io
 services:
   app:
     build: .
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:3105:8501"
     mem_limit: 512m
     cpus: 1
-
-  # Szybki tunel Cloudflare: publiczny adres bez własnej domeny. Po restarcie tunelu adres się zmienia.
-  tunnel:
-    image: cloudflare/cloudflared:2026.10.3
-    command: tunnel --no-autoupdate --url http://app:8501
-    restart: unless-stopped
-    depends_on:
-      - app
-    mem_limit: 128m

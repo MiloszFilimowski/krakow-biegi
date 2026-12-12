@@ -1,5 +1,7 @@
 # Analiza frekwencji krakowskich imprez biegowych
 
+Aplikacja: https://biegi.178.104.224.109.sslip.io
+
 Aplikacja analityczna na danych z portalu [Otwarte Dane Kraków](https://otwartedane.um.krakow.pl) (lata 2002–2026).
 
 ## Uruchomienie
@@ -17,8 +19,7 @@ uv run streamlit run app.py           # aplikacja w przeglądarce
 ## Uruchomienie na serwerze (Docker)
 
 ```bash
-docker compose up -d --build
-docker compose logs tunnel | grep trycloudflare.com   # publiczny adres aplikacji
+docker compose up -d --build   # aplikacja na 127.0.0.1:3105, publicznie przez Caddy
 ```
 
 ## Układ projektu
