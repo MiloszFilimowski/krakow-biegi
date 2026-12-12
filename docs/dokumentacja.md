@@ -1,6 +1,6 @@
 ---
 title: "Analiza frekwencji krakowskich imprez biegowych"
-subtitle: "Projekt aplikacji analitycznej – etap 1"
+subtitle: "Aplikacja analityczna – projekt i dokumentacja"
 author: "Miłosz Filimowski"
 date: "grudzień 2026"
 lang: pl
@@ -8,9 +8,9 @@ lang: pl
 
 # 1. Cel projektu
 
-Celem projektu jest aplikacja, która analizuje frekwencję i wyniki imprez biegowych organizowanych w Krakowie w latach 2002–2026. Aplikacja pobiera dane z miejskiego portalu Otwarte Dane Kraków, porządkuje je w jednej bazie danych i pokazuje wyniki analiz na interaktywnych wykresach.
+Celem projektu było zbudowanie aplikacji, która analizuje frekwencję i wyniki imprez biegowych organizowanych w Krakowie w latach 2002–2026. Aplikacja pobiera dane z miejskiego portalu Otwarte Dane Kraków, porządkuje je w jednej bazie danych i pokazuje wyniki analiz na interaktywnych wykresach.
 
-Dokument opisuje wymagania, źródła danych, trzy modele danych (pojęciowy, logiczny i fizyczny), proces przetwarzania danych oraz sposób ich analizy.
+Dokument opisuje wymagania, źródła danych, trzy modele danych (pojęciowy, logiczny i fizyczny), proces przetwarzania danych, sposób ich analizy oraz gotową aplikację.
 
 # 2. Wymagania biznesowe
 
@@ -301,7 +301,7 @@ Każde pytanie z rozdziału 2 ma swoją miarę i swój wykres.
 | 5. Wpływ COVID-19 | frekwencja po przerwie w stosunku do 2019 r. | uczestnicy w roku / uczestnicy w 2019 r. × 100 | słupkowy: lata 2019–2026 jako % poziomu z 2019 r. |
 | 6. Porównanie biegów | udział biegu w łącznej frekwencji; średni roczny wzrost | uczestnicy biegu / suma uczestników w roku; (ostatni rok / pierwszy rok)^(1 / liczba lat) − 1 | słupkowy skumulowany: lata i suma uczestników z podziałem na biegi |
 
-Pierwsze obserwacje z pobranych danych, które aplikacja ma pokazać i wyjaśnić:
+Najważniejsze wyniki analizy:
 
 - Cracovia Maraton: 718 uczestników w 2002 r. i 6 670 w 2026 r.; udział kobiet wzrósł z 4,0% do 19,2%.
 - Cracovia Półmaraton Królewski jest największym biegiem: 3 740 uczestników w 2014 r. i 16 154 w 2026 r.
@@ -350,17 +350,18 @@ uv run pytest                         # uruchamia testy (59)
 
 Polecenie `uv run python -m biegi.etl` bez `--download` buduje bazę z plików zapisanych wcześniej w folderze `data/raw`.
 
-# 12. Harmonogram
+# 12. Zakres wykonanych prac
 
-| Etap | Zakres |
+| Część | Wynik |
 |---|---|
-| 1 | Projekt: wymagania, modele danych, opis ETL i analiz (ten dokument) |
-| 2 | Akceptacja projektu |
-| 3 | Prototyp: skrypt ETL, baza danych, aplikacja z wykresami |
-| 4 | Akceptacja prototypu |
+| Projekt | wymagania, model pojęciowy, logiczny i fizyczny, opis ETL i analiz (rozdziały 2–9) |
+| Proces ETL | skrypt pobierający 12 tabel z portalu, czyszczący dane i budujący bazę |
+| Baza danych | plik `biegi.db`: 203 edycje, 308 zwycięstw, 183 zawodników, 17 krajów |
+| Aplikacja | strona z filtrami i sześcioma zakładkami z wykresami (rozdział 10) |
+| Testy | 59 testów automatycznych: czyszczenie danych, budowa bazy, obliczenia miar |
 
 # 13. Podsumowanie
 
-Projekt opiera się na otwartych danych miasta Krakowa o dwunastu imprezach biegowych z lat 2002–2026. Dane źródłowe są niejednolite, dlatego główną częścią pracy jest ich uporządkowanie w jednym modelu relacyjnym: kategoria, bieg, edycja, zwycięstwo, zawodnik i kraj. Na tak przygotowanej bazie aplikacja odpowiada na sześć pytań o frekwencję, udział kobiet, zwycięzców, czasy, wpływ pandemii i porównanie biegów.
+Projekt opiera się na otwartych danych miasta Krakowa o dwunastu imprezach biegowych z lat 2002–2026. Dane źródłowe są niejednolite, dlatego główną częścią pracy było ich uporządkowanie w jednym modelu relacyjnym: kategoria, bieg, edycja, zwycięstwo, zawodnik i kraj. Na tak przygotowanej bazie aplikacja odpowiada na sześć pytań o frekwencję, udział kobiet, zwycięzców, czasy, wpływ pandemii i porównanie biegów.
 
 Rozwiązanie jest łatwe do rozwijania: po opublikowaniu przez miasto wyników z kolejnego roku wystarczy ponownie uruchomić proces ETL, a po dodaniu nowego biegu – dopisać jeden wiersz w słowniku biegów.
