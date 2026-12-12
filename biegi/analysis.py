@@ -126,3 +126,64 @@ def time_trend_s_per_year(wins):
         return None
     slope, _ = np.polyfit(timed["rok"].astype(float), timed["czas_s"].astype(float), 1)
     return float(slope)
+
+
+MIN_EDITIONS_FOR_GROWTH = 5
+
+
+def totals_by_year(editions):
+    """Suma uczestników wszystkich wybranych biegów w każdym roku, w którym coś się odbyło."""
+    yearly = attendance_by_year(editions)
+    totals = yearly.groupby("rok", as_index=False)[["uczestnicy", "kobiety", "mezczyzni"]].sum()
+    return totals.assign(liczba_biegow=yearly.groupby("rok").size().to_numpy())
+
+
+def mixed_races(yearly):
+    """Edycje z mężczyznami i kobietami: bieg tylko dla kobiet zawyżałby udział kobiet."""
+    return yearly[yearly["mezczyzni"] > 0]
+
+
+def women_share_in_year(yearly, year):
+    mixed = mixed_races(yearly)
+    rows = mixed[mixed["rok"] == year]
+    if rows.empty:
+        return None
+    return float(rows["kobiety"].sum() / rows["uczestnicy"].sum() * PERCENT)
+
+
+def women_share_by_race(yearly):
+    """Udział kobiet w pierwszej i ostatniej edycji każdego biegu (tylko biegi z kobietami i mężczyznami)."""
+    mixed = mixed_races(yearly).dropna(subset=["udzial_kobiet_proc"])
+    first = mixed.groupby("bieg").first()
+    last = mixed.groupby("bieg").last()
+    shares = pd.DataFrame(
+        {
+            "pierwszy_rok": first["rok"],
+            "udzial_na_poczatku": first["udzial_kobiet_proc"],
+            "ostatni_rok": last["rok"],
+            "udzial_na_koncu": last["udzial_kobiet_proc"],
+        }
+    )
+    return shares.reset_index().sort_values("udzial_na_koncu")
+
+
+def latest_vs_baseline(editions):
+    """Ostatnia edycja każdego biegu jako procent edycji z 2019 r. Tylko biegi, które odbyły się w 2019 r."""
+    recovery = covid_recovery(editions)
+    latest = recovery.sort_values("rok").groupby("bieg").last().reset_index()
+    return latest[latest["rok"] > BASELINE_YEAR].sort_values("proc_poziomu_2019")
+
+
+def growing_races(editions, min_editions=MIN_EDITIONS_FOR_GROWTH):
+    """Średni roczny wzrost tylko dla biegów z dłuższą historią: przy 2–3 edycjach wynik nic nie mówi."""
+    yearly = attendance_by_year(editions)
+    counts = yearly.groupby("bieg").size()
+    long_running = counts[counts >= min_editions].index
+    growth = race_growth(editions)
+    return growth[growth["bieg"].isin(long_running)].sort_values("sredni_wzrost_roczny_proc")
+
+
+def women_share_by_year(yearly):
+    """Udział kobiet we wszystkich biegach z kobietami i mężczyznami razem, rok po roku."""
+    totals = mixed_races(yearly).groupby("rok", as_index=False)[["uczestnicy", "kobiety"]].sum()
+    return totals.assign(udzial_kobiet_proc=totals["kobiety"] / totals["uczestnicy"] * PERCENT)
