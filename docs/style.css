@@ -1,0 +1,102 @@
+@page {
+  size: A4;
+  margin: 22mm 20mm;
+}
+
+body {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 11pt;
+  line-height: 1.45;
+  color: #111827;
+  max-width: 170mm;
+  margin: 0 auto;
+}
+
+header#title-block-header {
+  text-align: center;
+  margin: 60mm 0 0;
+  page-break-after: always;
+}
+
+h1.title {
+  font-size: 24pt;
+  font-weight: normal;
+  margin-bottom: 4mm;
+}
+
+p.subtitle {
+  font-size: 14pt;
+  color: #374151;
+}
+
+p.author,
+p.date {
+  font-size: 12pt;
+  margin: 2mm 0;
+}
+
+h1 {
+  font-size: 16pt;
+  font-weight: normal;
+  color: #1e4e79;
+  margin-top: 9mm;
+  page-break-after: avoid;
+}
+
+h2 {
+  font-size: 13pt;
+  font-weight: normal;
+  color: #1e4e79;
+  page-break-after: avoid;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 3mm 0 5mm;
+  font-size: 9.5pt;
+}
+
+tr {
+  page-break-inside: avoid;
+}
+
+th,
+td {
+  border: 0.5pt solid #9ca3af;
+  padding: 1.2mm 2mm;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #e5edf6;
+}
+
+figure {
+  margin: 4mm 0;
+  text-align: center;
+  page-break-inside: avoid;
+}
+
+figure img {
+  max-width: 100%;
+}
+
+figcaption {
+  font-size: 9.5pt;
+  color: #4b5563;
+}
+
+pre {
+  background: #f3f4f6;
+  padding: 3mm;
+  font-size: 8.5pt;
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+
+code {
+  font-family: Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
