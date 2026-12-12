@@ -187,3 +187,15 @@ def women_share_by_year(yearly):
     """Udział kobiet we wszystkich biegach z kobietami i mężczyznami razem, rok po roku."""
     totals = mixed_races(yearly).groupby("rok", as_index=False)[["uczestnicy", "kobiety"]].sum()
     return totals.assign(udzial_kobiet_proc=totals["kobiety"] / totals["uczestnicy"] * PERCENT)
+
+
+def latest_change(series_by_year):
+    """Ostatnia wartość, rok i zmiana do poprzedniego roku z danymi (lata bez biegu są pomijane)."""
+    values = series_by_year.dropna().sort_index()
+    if values.empty:
+        return None
+    last_year, last = int(values.index[-1]), float(values.iloc[-1])
+    if len(values) < 2:
+        return {"rok": last_year, "wartosc": last, "poprzedni_rok": None, "zmiana": None}
+    previous_year, previous = int(values.index[-2]), float(values.iloc[-2])
+    return {"rok": last_year, "wartosc": last, "poprzedni_rok": previous_year, "zmiana": last - previous}

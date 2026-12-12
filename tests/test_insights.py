@@ -72,3 +72,18 @@ def test_share_by_year_adds_up_mixed_races_only():
 
     assert shares.loc[2019] == pytest.approx(400 / 1400 * 100)
     assert shares.loc[2026] == pytest.approx(36.0)
+
+
+def test_latest_change_compares_with_previous_year_with_data():
+    from biegi.analysis import latest_change
+
+    change = latest_change(pd.Series({2019: 100.0, 2020: None, 2026: 150.0}))
+
+    assert change == {"rok": 2026, "wartosc": 150.0, "poprzedni_rok": 2019, "zmiana": 50.0}
+
+
+def test_latest_change_without_history_has_no_change():
+    from biegi.analysis import latest_change
+
+    assert latest_change(pd.Series({2026: 10.0}))["zmiana"] is None
+    assert latest_change(pd.Series(dtype=float)) is None

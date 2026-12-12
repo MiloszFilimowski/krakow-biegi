@@ -1,6 +1,7 @@
 """Aplikacja: Analiza frekwencji krakowskich imprez biegowych. Uruchomienie: uv run streamlit run app.py
 
-Każda zakładka zaczyna się od zdania z wnioskiem, liczonego z wybranych danych, pod nim jest jeden główny wykres.
+Dashboard na jednym ekranie: filtry u góry, wskaźniki, siatka wykresów. Kliknięcie biegu w rankingu (albo wybór
+w polu „Wyróżniony bieg”) wyróżnia go na wszystkich wykresach, a wskaźniki liczą się tylko dla niego.
 """
 
 import html
@@ -10,11 +11,10 @@ import streamlit as st
 from biegi import charts
 from biegi.analysis import (
     BASELINE_YEAR,
-    MIN_EDITIONS_FOR_GROWTH,
     UNKNOWN_COUNTRY,
     attendance_by_year,
-    format_time,
     growing_races,
+    latest_change,
     latest_vs_baseline,
     load_tables,
     repeat_winners,
@@ -23,35 +23,37 @@ from biegi.analysis import (
     wins_by_country,
     women_share_by_race,
     women_share_by_year,
-    women_share_in_year,
 )
 from biegi.sources import CATEGORY_RUN, DATABASE_PATH
 
+ALL_RACES = "Wszystkie biegi"
+FOCUS_KEY = "focus"
+RANKING_KEY = "ranking_chart"
 CLASSIFICATION_OPTIONS = {"Wszyscy": ("K", "M"), "Kobiety": ("K",), "Mężczyźni": ("M",)}
 DEFAULT_TIMES_RACE = "Cracovia Maraton"
 TOP_COUNTRIES = 8
-TOP_WINNERS = 8
+TOP_WINNERS = 10
 LEADING_COUNTRIES = 2
+NO_TOOLBAR = {"displayModeBar": False}
 
-st.set_page_config(
-    page_title="Krakowskie imprezy biegowe", page_icon="🏃", layout="wide", initial_sidebar_state="collapsed"
-)
+st.set_page_config(page_title="Krakowskie imprezy biegowe", page_icon="🏃", layout="wide")
 
 STYLE = """
 <style>
-.block-container { padding-top: 2.5rem; max-width: 1280px; }
-h1 { font-size: 2.4rem !important; letter-spacing: -0.01em; }
-.lead { color: #6b7280; font-size: 1.05rem; margin-top: -0.6rem; margin-bottom: 1.6rem; }
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 1.8rem; }
-.kpi { border: 1px solid #e5e7eb; border-top: 4px solid #1e4e79; padding: 16px 20px; background: #fff; }
-.kpi.accent { border-top-color: #c2410c; }
-.kpi .value { font-size: 2.2rem; font-weight: 700; color: #14213d; line-height: 1.1; }
-.kpi .label { color: #4a5568; font-size: 0.95rem; margin-top: 6px; line-height: 1.35; }
-.insight { font-size: 1.75rem; font-weight: 700; color: #14213d; line-height: 1.3; margin: 0.6rem 0 0.2rem; }
-.insight em { font-style: normal; color: #c2410c; }
-.how { color: #6b7280; font-size: 0.95rem; margin-bottom: 0.6rem; }
-.chart-title { font-weight: 600; color: #14213d; margin: 0.4rem 0 0; }
-@media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+.block-container { padding-top: 1.6rem; padding-bottom: 2rem; max-width: 1400px; }
+h1 { font-size: 1.6rem !important; margin-bottom: 0 !important; }
+.source { color: #6b7280; font-size: 0.85rem; margin-bottom: 0.6rem; }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 0.4rem 0 0.8rem; }
+.kpi { border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px 14px; background: #fff; }
+.kpi .label { color: #6b7280; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi .value { font-size: 1.7rem; font-weight: 700; color: #14213d; line-height: 1.25; }
+.kpi .note { font-size: 0.85rem; color: #4a5568; }
+.kpi .up { color: #15803d; font-weight: 600; }
+.kpi .down { color: #b91c1c; font-weight: 600; }
+.visual-title { font-weight: 700; color: #14213d; font-size: 1rem; }
+.visual-insight { color: #4a5568; font-size: 0.9rem; margin-bottom: 0.2rem; }
+.visual-insight b { color: #c2410c; }
+@media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
 </style>
 """
 
@@ -59,7 +61,7 @@ h1 { font-size: 2.4rem !important; letter-spacing: -0.01em; }
 @st.cache_data
 def load_data():
     if not DATABASE_PATH.exists():
-        from biegi.etl import run_etl  # w przeglądarce baza jest gotowa; ETL tylko lokalnie
+        from biegi.etl import run_etl  # baza jest w repozytorium; ETL uruchamia się tylko, gdy jej brak
 
         run_etl()
     return load_tables()
@@ -73,116 +75,149 @@ def decimal(value, digits=1):
     return f"{value:.{digits}f}".replace(".", ",")
 
 
-def insight(text, how=None):
-    st.markdown(f'<div class="insight">{text}</div>', unsafe_allow_html=True)
-    if how:
-        st.markdown(f'<div class="how">{html.escape(how)}</div>', unsafe_allow_html=True)
+def bold(value):
+    return f"<b>{html.escape(str(value))}</b>"
 
 
-def chart_title(text):
-    st.markdown(f'<div class="chart-title">{html.escape(text)}</div>', unsafe_allow_html=True)
+def visual_header(title, insight):
+    st.markdown(
+        f'<div class="visual-title">{html.escape(title)}</div><div class="visual-insight">{insight}</div>',
+        unsafe_allow_html=True,
+    )
 
 
-def accent(text):
-    return f"<em>{html.escape(str(text))}</em>"
+def change_note(change, unit, digits=0):
+    if change is None or change["zmiana"] is None:
+        return "brak poprzedniego roku"
+    delta = change["zmiana"]
+    kind, arrow = ("up", "▲") if delta >= 0 else ("down", "▼")
+    return f'<span class="{kind}">{arrow} {decimal(abs(delta), digits)}{unit}</span> vs {change["poprzedni_rok"]}'
 
 
-def show_kpis(yearly, totals, wins):
-    first_year, last_year = int(totals["rok"].iloc[0]), int(totals["rok"].iloc[-1])
-    first, last = totals.iloc[0], totals.iloc[-1]
-    biggest = yearly[yearly["rok"] == last_year].sort_values("uczestnicy").iloc[-1]
-    share_last = women_share_in_year(yearly, last_year)
-    share_first = women_share_in_year(yearly, first_year)
+def kpi(label, value, note):
+    return (
+        f'<div class="kpi"><div class="label">{html.escape(label)}</div>'
+        f'<div class="value">{html.escape(value)}</div><div class="note">{note}</div></div>'
+    )
+
+
+def show_kpis(yearly, wins):
+    attendance = latest_change(yearly.groupby("rok")["uczestnicy"].sum())
+    attendance_pct = None
+    if attendance["zmiana"] is not None:
+        previous = attendance["wartosc"] - attendance["zmiana"]
+        attendance_pct = dict(attendance, zmiana=attendance["zmiana"] / previous * 100)
+    women = latest_change(women_share_by_year(yearly).set_index("rok")["udzial_kobiet_proc"])
+    record = yearly.loc[yearly["uczestnicy"].idxmax()]
     countries = wins_by_country(wins)
+    countries = countries[countries["kraj"] != UNKNOWN_COUNTRY]
 
     cards = [
-        ("accent", number(last["uczestnicy"]), f"uczestników w {last_year} r. ({number(first['uczestnicy'])} w {first_year} r.)"),
-        ("", number(biggest["uczestnicy"]), f"największy bieg w {last_year} r.: {biggest['bieg']}"),
-        ("", "–" if share_last is None else f"{decimal(share_last)}%",
-         f"kobiet w {last_year} r." + ("" if share_first is None else f" ({decimal(share_first)}% w {first_year} r.)")),
-        ("", "–" if countries.empty else countries.iloc[0]["kraj"],
-         "brak zwycięzców" if countries.empty else f"najwięcej zwycięstw: {countries.iloc[0]['zwyciestwa']} z {len(wins)}"),
+        kpi(f"Uczestnicy {attendance['rok']}", number(attendance["wartosc"]), change_note(attendance_pct, "%")),
+        kpi(
+            f"Udział kobiet {women['rok']}" if women else "Udział kobiet",
+            "–" if women is None else f"{decimal(women['wartosc'])}%",
+            "bieg tylko dla kobiet" if women is None else change_note(women, " pp", 1),
+        ),
+        kpi("Odbyte edycje", number(len(yearly)), f"{yearly['bieg'].nunique()} biegów, {yearly['rok'].nunique()} lat"),
+        kpi("Rekord frekwencji", number(record["uczestnicy"]), html.escape(f"{record['bieg']}, {record['rok']}")),
+        kpi(
+            "Najwięcej zwycięstw",
+            "–" if countries.empty else countries.iloc[0]["kraj"],
+            "brak danych" if countries.empty else f"{countries.iloc[0]['zwyciestwa']} z {len(wins)} zwycięstw",
+        ),
     ]
-    blocks = "".join(
-        f'<div class="kpi {kind}"><div class="value">{html.escape(value)}</div>'
-        f'<div class="label">{html.escape(label)}</div></div>'
-        for kind, value, label in cards
-    )
-    st.markdown(f'<div class="kpis">{blocks}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kpis">{"".join(cards)}</div>', unsafe_allow_html=True)
 
 
-def show_attendance(yearly, totals):
+def select_focus_from_chart():
+    points = st.session_state[RANKING_KEY].selection.points
+    st.session_state[FOCUS_KEY] = points[0]["y"] if points else ALL_RACES
+
+
+def show_totals(yearly, totals, focus):
     first, last = totals.iloc[0], totals.iloc[-1]
-    first_year, last_year = int(first["rok"]), int(last["rok"])
-    ratio = last["uczestnicy"] / first["uczestnicy"]
-    insight(
-        f"W {last_year} r. wystartowało {accent(number(last['uczestnicy']))} osób – "
-        f"{accent(decimal(ratio, 0) + ' razy')} więcej niż w {first_year} r.",
-        "Suma uczestników wszystkich wybranych biegów. W latach 2020–2021 biegi prawie się nie odbywały.",
-    )
-    left, right = st.columns([3, 2], gap="large")
-    with left:
-        chart_title("Uczestnicy w kolejnych latach")
-        st.plotly_chart(charts.totals_chart(totals), use_container_width=True)
-    with right:
-        latest = yearly[yearly["rok"] == last_year]
-        chart_title(f"Który bieg jest największy ({last_year} r.)")
-        st.plotly_chart(
-            charts.ranking_chart(latest, "bieg", "uczestnicy", number), use_container_width=True
+    last_year = int(last["rok"])
+    if focus:
+        rows = yearly[yearly["bieg"] == focus]
+        in_last_year = rows.loc[rows["rok"] == last_year, "uczestnicy"].sum()
+        share = in_last_year / last["uczestnicy"] * 100
+        insight = (
+            f"{html.escape(focus)}: {bold(number(in_last_year))} osób w {last_year} r., "
+            f"{bold(decimal(share, 0) + '%')} wszystkich uczestników"
         )
+        figure = charts.totals_chart(totals, focus=(focus, rows))
+    else:
+        ratio = last["uczestnicy"] / first["uczestnicy"]
+        insight = (
+            f"{bold(number(last['uczestnicy']))} osób w {last_year} r., "
+            f"{bold(decimal(ratio, 0) + ' razy')} więcej niż w {int(first['rok'])} r."
+        )
+        figure = charts.totals_chart(totals)
+    visual_header("Uczestnicy w kolejnych latach", insight)
+    st.plotly_chart(figure, use_container_width=True, config=NO_TOOLBAR)
 
 
-def show_women(yearly):
+def show_ranking(yearly, focus):
+    last_year = int(yearly["rok"].max())
+    latest = yearly[yearly["rok"] == last_year].groupby("bieg", as_index=False)["uczestnicy"].sum()
+    leader = latest.sort_values("uczestnicy").iloc[-1]
+    visual_header(
+        f"Biegi według frekwencji ({last_year} r.)",
+        f"Największy: {bold(leader['bieg'])}. Kliknij słupek, żeby wyróżnić bieg na całym ekranie.",
+    )
+    st.plotly_chart(
+        charts.ranking_chart(latest, "bieg", "uczestnicy", charts.number, highlight=[focus or leader["bieg"]]),
+        use_container_width=True,
+        key=RANKING_KEY,
+        on_select=select_focus_from_chart,
+        selection_mode="points",
+        config=NO_TOOLBAR,
+    )
+
+
+def show_women(yearly, focus):
     shares = women_share_by_race(yearly)
-    by_year = women_share_by_year(yearly)
     if shares.empty:
-        st.info("Wybrane biegi nie mają osobnych liczb kobiet i mężczyzn.")
+        visual_header("Udział kobiet", "Wybrane biegi nie mają osobnych liczb kobiet i mężczyzn.")
         return
-    first, last = by_year.iloc[0], by_year.iloc[-1]
-    leader = shares.iloc[-1]
-    insight(
-        f"Udział kobiet wzrósł z {accent(decimal(first['udzial_kobiet_proc']) + '%')} w {int(first['rok'])} r. "
-        f"do {accent(decimal(last['udzial_kobiet_proc']) + '%')} w {int(last['rok'])} r.",
-        f"Najwięcej kobiet startuje w biegu „{leader['bieg']}”. Szary punkt to pierwsza edycja biegu, kolorowy – ostatnia. "
-        "Bieg tylko dla kobiet nie jest wliczany.",
-    )
-    left, right = st.columns([3, 2], gap="large")
-    with left:
-        chart_title("Udział kobiet w pierwszej i ostatniej edycji każdego biegu")
-        st.plotly_chart(charts.women_dumbbell_chart(shares), use_container_width=True)
-    with right:
-        chart_title("Udział kobiet we wszystkich biegach razem")
-        st.plotly_chart(charts.women_share_line(by_year), use_container_width=True)
+    if focus in set(shares["bieg"]):
+        row = shares[shares["bieg"] == focus].iloc[0]
+        insight = (
+            f"{html.escape(focus)}: {bold(decimal(row['udzial_na_poczatku']) + '%')} w {int(row['pierwszy_rok'])} r. "
+            f"→ {bold(decimal(row['udzial_na_koncu']) + '%')} w {int(row['ostatni_rok'])} r."
+        )
+    else:
+        by_year = women_share_by_year(yearly)
+        first, last = by_year.iloc[0], by_year.iloc[-1]
+        insight = (
+            f"Wszystkie biegi: {bold(decimal(first['udzial_kobiet_proc']) + '%')} w {int(first['rok'])} r. "
+            f"→ {bold(decimal(last['udzial_kobiet_proc']) + '%')} w {int(last['rok'])} r."
+        )
+    visual_header("Udział kobiet: pierwsza (szary) i ostatnia edycja", insight)
+    st.plotly_chart(charts.women_dumbbell_chart(shares, focus=focus), use_container_width=True, config=NO_TOOLBAR)
 
 
-def show_winners(wins):
-    if wins.empty:
-        st.info("Brak zwycięzców dla wybranych filtrów.")
+def show_countries(wins, focus):
+    scoped = wins[wins["bieg"] == focus] if focus else wins
+    countries = wins_by_country(scoped)
+    countries = countries[countries["kraj"] != UNKNOWN_COUNTRY]
+    if countries.empty:
+        visual_header("Zwycięstwa według kraju", "Brak zwycięzców z podanym krajem dla wybranych filtrów.")
         return
-    countries = wins_by_country(wins)
     leaders = countries.head(LEADING_COUNTRIES)
-    leaders_share = leaders["zwyciestwa"].sum() / len(wins) * 100
-    names = " i ".join(leaders["kraj"])
-    insight(
-        f"{accent(names)} mają razem {accent(decimal(leaders_share, 0) + '%')} wszystkich zwycięstw",
-        f"{len(wins)} zwycięstw w wybranych biegach i latach.",
+    share = leaders["zwyciestwa"].sum() / len(scoped) * 100
+    scope = f"{html.escape(focus)}: " if focus else ""
+    visual_header(
+        "Zwycięstwa według kraju",
+        f"{scope}{bold(' i '.join(leaders['kraj']))} mają {bold(decimal(share, 0) + '%')} z {len(scoped)} zwycięstw",
     )
-    left, right = st.columns([2, 3], gap="large")
-    with left:
-        chart_title("Zwycięstwa według kraju")
-        top = countries[countries["kraj"] != UNKNOWN_COUNTRY].head(TOP_COUNTRIES)
-        st.plotly_chart(
-            charts.ranking_chart(top, "kraj", "zwyciestwa", number, highlight_top=LEADING_COUNTRIES),
-            use_container_width=True,
-        )
-    with right:
-        chart_title("Kto wygrywał najczęściej")
-        table = repeat_winners(wins).head(TOP_WINNERS)
-        table = table.assign(ostatnio=table["lata"].str.split(", ").str[-1])[["zawodnik", "kraj", "zwyciestwa", "ostatnio"]]
-        table = table.rename(
-            columns={"zawodnik": "Zawodnik", "kraj": "Kraj", "zwyciestwa": "Zwycięstwa", "ostatnio": "Ostatnie zwycięstwo"}
-        )
-        st.dataframe(table, hide_index=True, use_container_width=True)
+    top = countries.head(TOP_COUNTRIES)
+    st.plotly_chart(
+        charts.ranking_chart(top, "kraj", "zwyciestwa", charts.number, highlight=list(leaders["kraj"])),
+        use_container_width=True,
+        config=NO_TOOLBAR,
+    )
 
 
 TREND_WORDS = {"K": ("zwyciężczynie", "szybsze", "wolniejsze"), "M": ("zwycięzcy", "szybsi", "wolniejsi")}
@@ -192,99 +227,119 @@ def trend_phrase(trend, classification):
     if trend is None:
         return None
     label, faster, slower = TREND_WORDS[classification]
-    direction = faster if trend < 0 else slower
-    return f"{label} są {direction} o {accent(decimal(abs(trend), 0) + ' s')} na rok"
+    return f"{label} {faster if trend < 0 else slower} o {bold(decimal(abs(trend), 0) + ' s')}/rok"
 
 
-def show_times(wins):
+def show_times(wins, focus):
     timed = wins.dropna(subset=["czas_s"])
-    if timed.empty:
-        st.info("Brak czasów zwycięzców dla wybranych filtrów.")
+    races = set(timed["bieg"])
+    race = focus if focus in races else (DEFAULT_TIMES_RACE if DEFAULT_TIMES_RACE in races else None)
+    if race is None:
+        visual_header("Czasy zwycięzców", "Brak czasów zwycięzców dla wybranych filtrów.")
         return
-    races = sorted(timed["bieg"].unique())
-    default = races.index(DEFAULT_TIMES_RACE) if DEFAULT_TIMES_RACE in races else 0
-    race = st.selectbox("Bieg", races, index=default)
-    race_wins = timed[timed["bieg"] == race]
-    distances = sorted(race_wins["dystans_m"].unique())
-    if len(distances) > 1:
-        distance = st.selectbox("Dystans", distances, format_func=lambda metres: f"{number(metres)} m")
-        race_wins = race_wins[race_wins["dystans_m"] == distance]
-
+    rows = timed[timed["bieg"] == race]
+    rows = rows[rows["dystans_m"] == rows["dystans_m"].value_counts().idxmax()]
     phrases = [
-        trend_phrase(time_trend_s_per_year(rows), classification)
-        for classification, rows in sorted(race_wins.groupby("klasyfikacja"), key=lambda item: item[0])
+        trend_phrase(time_trend_s_per_year(group), classification)
+        for classification, group in sorted(rows.groupby("klasyfikacja"), key=lambda item: item[0])
     ]
-    phrases = [phrase for phrase in phrases if phrase]
-    sentence = ", a ".join(phrases) if phrases else "Za mało edycji, żeby wyznaczyć trend"
-    insight(sentence[0].upper() + sentence[1:], "Linia to trend (regresja liniowa). Wyżej na wykresie znaczy szybciej.")
-    st.plotly_chart(charts.times_chart(race_wins), use_container_width=True)
+    phrases = [phrase for phrase in phrases if phrase] or ["za mało edycji na trend"]
+    visual_header(f"Czasy zwycięzców: {race}", "Trend: " + ", ".join(phrases) + ". Wyżej znaczy szybciej.")
+    st.plotly_chart(charts.times_chart(rows), use_container_width=True, config=NO_TOOLBAR)
 
 
-def show_pandemic(editions):
+def show_pandemic(editions, focus):
     latest = latest_vs_baseline(editions)
     if latest.empty:
-        st.info(f"Żaden z wybranych biegów nie odbył się w {BASELINE_YEAR} r. i później, więc nie ma z czym porównać.")
+        visual_header("Po pandemii", f"Żaden z wybranych biegów nie odbył się w {BASELINE_YEAR} r. i później.")
         return
-    above = int((latest["proc_poziomu_2019"] >= 100).sum())
-    best = latest.iloc[-1]
-    held = editions[(editions["czy_odbyla_sie"] == 1) & editions["rok"].isin([2020, 2021])]
-    held_text = {
-        year: ", ".join(sorted(held.loc[held["rok"] == year, "bieg"].unique())) or "żaden"
-        for year in (2020, 2021)
-    }
-    insight(
-        f"{accent(f'{above} z {len(latest)}')} biegów ma dziś więcej uczestników niż przed pandemią",
-        f"Odbyły się w 2020 r.: {held_text[2020]}. W 2021 r.: {held_text[2021]}.",
-    )
-    chart_title(f"Ostatnia edycja jako procent edycji z {BASELINE_YEAR} r.")
-    st.plotly_chart(charts.covid_chart(latest), use_container_width=True)
-    st.caption(f"Największy wzrost: {best['bieg']}, {decimal(best['proc_poziomu_2019'], 0)}% poziomu z {BASELINE_YEAR} r.")
+    if focus in set(latest["bieg"]):
+        value = latest.loc[latest["bieg"] == focus, "proc_poziomu_2019"].iloc[0]
+        insight = f"{html.escape(focus)}: {bold(decimal(value, 0) + '%')} frekwencji z {BASELINE_YEAR} r."
+    else:
+        above = int((latest["proc_poziomu_2019"] >= 100).sum())
+        insight = f"{bold(f'{above} z {len(latest)}')} biegów powyżej poziomu sprzed pandemii"
+    visual_header(f"Ostatnia edycja jako % roku {BASELINE_YEAR}", insight)
+    st.plotly_chart(charts.covid_chart(latest, focus=focus), use_container_width=True, config=NO_TOOLBAR)
 
 
-def show_growth(editions):
-    growth = growing_races(editions)
-    if growth.empty:
-        st.info(f"Żaden z wybranych biegów nie ma co najmniej {MIN_EDITIONS_FOR_GROWTH} edycji.")
-        return
-    best = growth.iloc[-1]
-    insight(
-        f"Najszybciej rośnie {accent(best['bieg'])}: średnio {accent('+' + decimal(best['sredni_wzrost_roczny_proc'], 0) + '%')} rocznie",
-        f"Średni roczny wzrost frekwencji od pierwszej do ostatniej edycji. "
-        f"Tylko biegi z co najmniej {MIN_EDITIONS_FOR_GROWTH} edycjami.",
-    )
-    chart_title("Średni roczny wzrost frekwencji")
-    st.plotly_chart(
-        charts.ranking_chart(
-            growth, "bieg", "sredni_wzrost_roczny_proc", lambda value: f"+{decimal(value, 0)}%", highlight_top=1
-        ),
-        use_container_width=True,
-    )
+def show_tables(yearly, wins, editions):
+    with st.expander("Dane: edycje, zwycięzcy i tempo wzrostu"):
+        left, right = st.columns(2, gap="medium")
+        with left:
+            st.markdown("**Edycje**")
+            table = yearly.rename(
+                columns={
+                    "bieg": "Bieg", "rok": "Rok", "uczestnicy": "Uczestnicy", "mezczyzni": "Mężczyźni",
+                    "kobiety": "Kobiety", "zmiana_proc": "Zmiana r/r (%)", "udzial_kobiet_proc": "Kobiety (%)",
+                }
+            )
+            st.dataframe(
+                table, hide_index=True, use_container_width=True, height=320,
+                column_config={
+                    "Rok": st.column_config.NumberColumn(format="%d"),
+                    "Zmiana r/r (%)": st.column_config.NumberColumn(format="%.1f"),
+                    "Kobiety (%)": st.column_config.NumberColumn(format="%.1f"),
+                },
+            )
+            st.download_button("Pobierz CSV", table.to_csv(index=False).encode("utf-8"), "edycje.csv", "text/csv")
+        with right:
+            st.markdown("**Najczęstsi zwycięzcy**")
+            winners = repeat_winners(wins).head(TOP_WINNERS)[["zawodnik", "kraj", "zwyciestwa", "lata"]]
+            st.dataframe(
+                winners.rename(columns={"zawodnik": "Zawodnik", "kraj": "Kraj", "zwyciestwa": "Zwycięstwa", "lata": "Lata"}),
+                hide_index=True, use_container_width=True, height=200,
+            )
+            st.markdown("**Średni roczny wzrost frekwencji** (biegi z co najmniej 5 edycjami)")
+            growth = growing_races(editions).sort_values("sredni_wzrost_roczny_proc", ascending=False)
+            st.dataframe(
+                growth[["bieg", "pierwszy_rok", "ostatni_rok", "sredni_wzrost_roczny_proc"]].rename(
+                    columns={"bieg": "Bieg", "pierwszy_rok": "Od", "ostatni_rok": "Do", "sredni_wzrost_roczny_proc": "Wzrost (%/rok)"}
+                ),
+                hide_index=True, use_container_width=True,
+                column_config={
+                    "Od": st.column_config.NumberColumn(format="%d"),
+                    "Do": st.column_config.NumberColumn(format="%d"),
+                    "Wzrost (%/rok)": st.column_config.NumberColumn(format="%.1f"),
+                },
+            )
+
+
+def show_filters(all_editions):
+    race_names = sorted(all_editions["bieg"].unique())
+    running = sorted(all_editions.loc[all_editions["kategoria"] == CATEGORY_RUN, "bieg"].unique())
+    first_year, last_year = int(all_editions["rok"].min()), int(all_editions["rok"].max())
+    with st.container(border=True):
+        chosen = st.pills("Biegi", race_names, selection_mode="multi", default=running)
+        years_column, classification_column, focus_column = st.columns([3, 2, 2], gap="large")
+        with years_column:
+            years = st.slider("Lata", first_year, last_year, (first_year, last_year))
+        with classification_column:
+            classification = st.segmented_control(
+                "Zwycięzcy", list(CLASSIFICATION_OPTIONS), default="Wszyscy", selection_mode="single"
+            )
+        with focus_column:
+            options = [ALL_RACES, *sorted(chosen)]
+            if st.session_state.get(FOCUS_KEY) not in options:
+                st.session_state[FOCUS_KEY] = ALL_RACES
+            focus = st.selectbox("Wyróżniony bieg", options, key=FOCUS_KEY)
+    return chosen, years, classification or "Wszyscy", None if focus == ALL_RACES else focus
 
 
 def main():
     st.markdown(STYLE, unsafe_allow_html=True)
     all_editions, all_wins = load_data()
-
-    race_names = sorted(all_editions["bieg"].unique())
-    running_races = sorted(all_editions.loc[all_editions["kategoria"] == CATEGORY_RUN, "bieg"].unique())
-    first_year, last_year = int(all_editions["rok"].min()), int(all_editions["rok"].max())
-
-    with st.sidebar:
-        st.header("Filtry")
-        chosen_races = st.multiselect("Biegi", race_names, default=running_races)
-        year_from, year_to = st.slider("Lata", first_year, last_year, (first_year, last_year))
-        classification = st.radio("Klasyfikacja zwycięzców", list(CLASSIFICATION_OPTIONS))
-
-    st.title("Krakowskie imprezy biegowe 2002–2026")
+    st.title("Krakowskie imprezy biegowe")
     st.markdown(
-        '<p class="lead">Frekwencja, kobiety, zwycięzcy i czasy w 12 biegach. '
-        "Dane: portal Otwarte Dane Kraków. Filtry są w panelu po lewej (strzałka w lewym górnym rogu).</p>",
+        '<div class="source">12 biegów, 2002–2026. Źródło: portal Otwarte Dane Kraków '
+        "(Zarząd Infrastruktury Sportowej w Krakowie).</div>",
         unsafe_allow_html=True,
     )
 
-    editions = all_editions[all_editions["bieg"].isin(chosen_races) & all_editions["rok"].between(year_from, year_to)]
+    chosen, (year_from, year_to), classification, focus = show_filters(all_editions)
+    editions = all_editions[all_editions["bieg"].isin(chosen) & all_editions["rok"].between(year_from, year_to)]
     wins = all_wins[
-        all_wins["bieg"].isin(chosen_races)
+        all_wins["bieg"].isin(chosen)
         & all_wins["rok"].between(year_from, year_to)
         & all_wins["klasyfikacja"].isin(CLASSIFICATION_OPTIONS[classification])
     ]
@@ -294,20 +349,21 @@ def main():
         return
     totals = totals_by_year(editions)
 
-    show_kpis(yearly, totals, wins)
-    tabs = st.tabs(["Frekwencja", "Kobiety", "Zwycięzcy", "Czasy", "Pandemia", "Wzrost biegów"])
-    with tabs[0]:
-        show_attendance(yearly, totals)
-    with tabs[1]:
-        show_women(yearly)
-    with tabs[2]:
-        show_winners(wins)
-    with tabs[3]:
-        show_times(wins)
-    with tabs[4]:
-        show_pandemic(editions)
-    with tabs[5]:
-        show_growth(editions)
+    focus_yearly = yearly[yearly["bieg"] == focus] if focus else yearly
+    focus_wins = wins[wins["bieg"] == focus] if focus else wins
+    show_kpis(focus_yearly if not focus_yearly.empty else yearly, focus_wins)
+
+    grid = [
+        ((3, 2), (lambda: show_totals(yearly, totals, focus), lambda: show_ranking(yearly, focus))),
+        ((1, 1), (lambda: show_women(yearly, focus), lambda: show_countries(wins, focus))),
+        ((1, 1), (lambda: show_times(wins, focus), lambda: show_pandemic(editions, focus))),
+    ]
+    for widths, visuals in grid:
+        for column, draw in zip(st.columns(list(widths), gap="small"), visuals):
+            with column, st.container(border=True):
+                draw()
+
+    show_tables(yearly, wins, editions)
 
 
 main()
