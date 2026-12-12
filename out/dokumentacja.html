@@ -180,19 +180,19 @@ font-size: 0.9em;
 <body>
 <header id="title-block-header">
 <h1 class="title">Analiza frekwencji krakowskich imprez biegowych</h1>
-<p class="subtitle">Projekt aplikacji analitycznej – etap 1</p>
+<p class="subtitle">Aplikacja analityczna – projekt i dokumentacja</p>
 <p class="author">Miłosz Filimowski</p>
 <p class="date">grudzień 2026</p>
 </header>
 <h1 id="cel-projektu">1. Cel projektu</h1>
-<p>Celem projektu jest aplikacja, która analizuje frekwencję i wyniki
-imprez biegowych organizowanych w Krakowie w latach 2002–2026. Aplikacja
-pobiera dane z miejskiego portalu Otwarte Dane Kraków, porządkuje je w
-jednej bazie danych i pokazuje wyniki analiz na interaktywnych
-wykresach.</p>
+<p>Celem projektu było zbudowanie aplikacji, która analizuje frekwencję
+i wyniki imprez biegowych organizowanych w Krakowie w latach 2002–2026.
+Aplikacja pobiera dane z miejskiego portalu Otwarte Dane Kraków,
+porządkuje je w jednej bazie danych i pokazuje wyniki analiz na
+interaktywnych wykresach.</p>
 <p>Dokument opisuje wymagania, źródła danych, trzy modele danych
-(pojęciowy, logiczny i fizyczny), proces przetwarzania danych oraz
-sposób ich analizy.</p>
+(pojęciowy, logiczny i fizyczny), proces przetwarzania danych, sposób
+ich analizy oraz gotową aplikację.</p>
 <h1 id="wymagania-biznesowe">2. Wymagania biznesowe</h1>
 <ul>
 <li>Aplikacja ma zawierać dane o krakowskich imprezach biegowych: liczbę
@@ -951,8 +951,7 @@ biegi</td>
 </tr>
 </tbody>
 </table>
-<p>Pierwsze obserwacje z pobranych danych, które aplikacja ma pokazać i
-wyjaśnić:</p>
+<p>Najważniejsze wyniki analizy:</p>
 <ul>
 <li>Cracovia Maraton: 718 uczestników w 2002 r. i 6 670 w 2026 r.;
 udział kobiet wzrósł z 4,0% do 19,2%.</li>
@@ -1030,7 +1029,7 @@ które instaluje biblioteki.</p>
 <p>Polecenie <code>uv run python -m biegi.etl</code> bez
 <code>--download</code> buduje bazę z plików zapisanych wcześniej w
 folderze <code>data/raw</code>.</p>
-<h1 id="harmonogram">12. Harmonogram</h1>
+<h1 id="zakres-wykonanych-prac">12. Zakres wykonanych prac</h1>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -1038,34 +1037,42 @@ folderze <code>data/raw</code>.</p>
 </colgroup>
 <thead>
 <tr>
-<th>Etap</th>
-<th>Zakres</th>
+<th>Część</th>
+<th>Wynik</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1</td>
-<td>Projekt: wymagania, modele danych, opis ETL i analiz (ten
-dokument)</td>
+<td>Projekt</td>
+<td>wymagania, model pojęciowy, logiczny i fizyczny, opis ETL i analiz
+(rozdziały 2–9)</td>
 </tr>
 <tr>
-<td>2</td>
-<td>Akceptacja projektu</td>
+<td>Proces ETL</td>
+<td>skrypt pobierający 12 tabel z portalu, czyszczący dane i budujący
+bazę</td>
 </tr>
 <tr>
-<td>3</td>
-<td>Prototyp: skrypt ETL, baza danych, aplikacja z wykresami</td>
+<td>Baza danych</td>
+<td>plik <code>biegi.db</code>: 203 edycje, 308 zwycięstw, 183
+zawodników, 17 krajów</td>
 </tr>
 <tr>
-<td>4</td>
-<td>Akceptacja prototypu</td>
+<td>Aplikacja</td>
+<td>strona z filtrami i sześcioma zakładkami z wykresami (rozdział
+10)</td>
+</tr>
+<tr>
+<td>Testy</td>
+<td>59 testów automatycznych: czyszczenie danych, budowa bazy,
+obliczenia miar</td>
 </tr>
 </tbody>
 </table>
 <h1 id="podsumowanie">13. Podsumowanie</h1>
 <p>Projekt opiera się na otwartych danych miasta Krakowa o dwunastu
 imprezach biegowych z lat 2002–2026. Dane źródłowe są niejednolite,
-dlatego główną częścią pracy jest ich uporządkowanie w jednym modelu
+dlatego główną częścią pracy było ich uporządkowanie w jednym modelu
 relacyjnym: kategoria, bieg, edycja, zwycięstwo, zawodnik i kraj. Na tak
 przygotowanej bazie aplikacja odpowiada na sześć pytań o frekwencję,
 udział kobiet, zwycięzców, czasy, wpływ pandemii i porównanie
